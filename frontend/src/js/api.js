@@ -1,7 +1,7 @@
-// Cliente compartido por las pantallas. La API del servidor se publica bajo /api.
+// Cliente compartido por las pantallas. La dirección puede cambiarse antes de cargar este archivo.
 window.SGC = window.SGC || {};
 SGC.Api = (() => {
-    const base = '/api';
+    const base = window.SGC_API_URL || 'http://127.0.0.1:4000/api';
 
     async function pedir(ruta, metodo = 'GET', datos) {
         const opciones = { method: metodo, headers: { Accept: 'application/json' } };
