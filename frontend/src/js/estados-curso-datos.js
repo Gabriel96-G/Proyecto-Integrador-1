@@ -1,6 +1,5 @@
-// Configurar este recurso cuando el equipo defina la ruta de estados en la API.
 SGC.EstadosCurso = (() => {
-    const recurso = "";
+    const recurso = "estados-curso";
 
     function ruta() {
         if (!recurso) {
@@ -23,5 +22,10 @@ SGC.EstadosCurso = (() => {
         return SGC.Api.pedir(ruta() + "/" + encodeURIComponent(id), "PUT", datos);
     }
 
-    return { listar, guardar };
+    async function eliminar(estado) {
+        const id = estado._id ?? estado.id ?? estado.codigo;
+        return SGC.Api.pedir(ruta() + "/" + encodeURIComponent(id), "DELETE");
+    }
+
+    return { listar, guardar, eliminar };
 })();

@@ -4,6 +4,10 @@ const tablaEstados = document.getElementById("tabla-estados");
 const cuerpoTabla = document.getElementById("cuerpo-tabla-estados");
 const mensajeListado = document.getElementById("mensaje-listado");
 const campoBusqueda = document.getElementById("buscar-estado");
+const avisoEstado = document.getElementById("aviso-estado");
+const dialogoEliminar = document.getElementById("confirmar-eliminar-estado");
+const nombreEstadoEliminar = document.getElementById("nombre-estado-eliminar");
+let estadoPendiente = null;
 
 // Permite buscar sin distinguir mayúsculas ni tildes.
 function normalizarTexto(texto) {
@@ -35,12 +39,42 @@ function agregarFila(estado) {
     SGC.Idioma.atributo(editar, 'aria-label', "Editar estado " + estado.nombre);
     accion.appendChild(editar);
 
+    const eliminar = document.createElement("button");
+    eliminar.type = "button";
+    eliminar.className = "btn btn-link enlace-accion text-danger ms-2 p-0";
+    eliminar.textContent = "Eliminar";
+    eliminar.addEventListener("click", function () {
+        estadoPendiente = estado;
+        nombreEstadoEliminar.textContent = estado.codigo + " - " + estado.nombre;
+        dialogoEliminar.showModal();
+    });
+    accion.appendChild(eliminar);
+
     fila.appendChild(codigo);
     fila.appendChild(nombre);
     fila.appendChild(descripcion);
     fila.appendChild(accion);
     cuerpoTabla.appendChild(fila);
 }
+
+dialogoEliminar.addEventListener("close", async function () {
+    if (dialogoEliminar.returnValue !== "eliminar" || !estadoPendiente) return;
+
+    try {
+        await SGC.EstadosCurso.eliminar(estadoPendiente);
+        estados = await SGC.EstadosCurso.listar();
+        mostrarEstados();
+        avisoEstado.textContent = "El estado del curso se eliminó correctamente.";
+        avisoEstado.className = "alert alert-success";
+        avisoEstado.hidden = false;
+    } catch (error) {
+        avisoEstado.textContent = error.message || "No se pudo eliminar el estado del curso.";
+        avisoEstado.className = "alert alert-danger";
+        avisoEstado.hidden = false;
+    } finally {
+        estadoPendiente = null;
+    }
+});
 
 // Muestra los estados cuyo código o nombre contiene el texto buscado.
 function mostrarEstados() {

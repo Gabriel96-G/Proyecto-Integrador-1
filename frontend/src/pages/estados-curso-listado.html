@@ -50,6 +50,8 @@
                     </div>
                 </div>
 
+                <p id="aviso-estado" class="alert" role="status" hidden></p>
+
                 <div class="table-responsive tabla-contenedor">
                     <table id="tabla-estados" class="table tabla tabla--catalogo" hidden="">
                         <thead>
@@ -71,6 +73,16 @@
             </section>
         </main>
     </div>
+
+    <dialog id="confirmar-eliminar-estado" class="border-0 rounded-3 p-4">
+        <h2 class="h4">Confirmar eliminación</h2>
+        <p>¿Desea eliminar este estado del curso?</p>
+        <p id="nombre-estado-eliminar" class="fw-bold"></p>
+        <form method="dialog" class="d-flex justify-content-end gap-2">
+            <button class="btn btn-secondary" value="cancelar">Cancelar</button>
+            <button class="btn btn-danger" value="eliminar">Eliminar</button>
+        </form>
+    </dialog>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"
             integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu" crossorigin="anonymous" defer></script>

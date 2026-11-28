@@ -1,0 +1,19 @@
+@base = http://127.0.0.1:4000/api/estados-curso
+### Listar
+GET {{base}}
+
+### Registrar (repetir para comprobar el 409)
+# @name alta
+POST {{base}}
+Content-Type: application/json
+
+{"codigo":"EST-01","nombre":"Activo","descripcion":"Curso habilitado"}
+
+### Modificar usando el id de la respuesta de alta
+PUT {{base}}/{{alta.response.body.$.id}}
+Content-Type: application/json
+
+{"codigo":"EST-01","nombre":"Disponible","descripcion":"Abierto para matrícula"}
+
+### Eliminar
+DELETE {{base}}/{{alta.response.body.$.id}}
