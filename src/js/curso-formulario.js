@@ -87,6 +87,26 @@
       select.add(new Option(registro.nombre, String(referencia)));
     });
   }
+function actualizarCarreras() {
+  const selector = campo("carreraIds");
+  const escuela = campo("escuela").value;
+  const seleccionadas = new Set(
+    Array.from(selector.selectedOptions, opcion => opcion.value)
+  );
+
+  const carreras = escuela
+    ? SGC.Datos.leer("carreras").filter(carrera =>
+        String(carrera.escuela) === escuela
+      )
+    : [];
+
+  selector.replaceChildren();
+  carreras.forEach(carrera => {
+    const id = String(carrera.id ?? carrera.codigo);
+    selector.add(new Option(carrera.nombre, id, false, seleccionadas.has(id)));
+  });
+}
+campo("escuela").addEventListener("change", actualizarCarreras);
 
   function actualizarEscuelas() {
     const select = campo("escuela");
@@ -188,6 +208,11 @@
         control.value = curso[control.name] ?? "";
       }
     });
+    actualizarCarreras();
+    const carrerasGuardadas = new Set((curso.carreraIds ?? []).map(String));
+    for (const opcion of campo("carreraIds").options) {
+      opcion.selected = carrerasGuardadas.has(opcion.value);
+    }
 
     mostrarFecha("fechaModificacion", curso.actualizado);
     mostrarFecha("fechaModificacionMetadata", curso.fechaModificacionMetadata);
@@ -202,7 +227,7 @@
     Object.keys(datos).forEach((clave) => {
       datos[clave] = String(datos[clave]).trim();
     });
-
+datos.carreraIds = Array.from(campo("carreraIds").selectedOptions, opcion => opcion.value);
     if (cursoActual) {
       datos.id = cursoActual.id;
     }

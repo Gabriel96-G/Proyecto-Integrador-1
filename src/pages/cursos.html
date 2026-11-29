@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="es">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -34,42 +35,92 @@
                 <img class="icono" src="../img/cursos.svg" alt="">
                 <div>
                     <h1 data-i18n="cursos">Cursos</h1>
-                    <p data-i18n="consulteYAdministreLosCursosRegistradosEnElSistema">Consulte y administre los cursos registrados en el sistema.</p>
+                    <p data-i18n="consulteYAdministreLosCursosRegistradosEnElSistema">Consulte y administre los cursos
+                        registrados en el sistema.</p>
                 </div>
-                <a class="btn btn-primary boton boton--principal" href="curso-formulario.html" id="nuevo-curso" data-i18n="registrarCurso">Registrar curso</a>
+                <a class="btn btn-primary boton boton--principal" href="curso-formulario.html" id="nuevo-curso"
+                    data-i18n="registrarCurso">Registrar curso</a>
             </section>
             <section class="listado" aria-labelledby="titulo-listado">
                 <h2 id="titulo-listado" data-i18n="listadoDeCursos">Listado de cursos</h2>
-                <div class="listado__herramientas listado__herramientas--filtros" role="group" aria-labelledby="ayuda-filtros">
+                <div class="listado__herramientas listado__herramientas--filtros" role="group"
+                    aria-labelledby="ayuda-filtros">
                     <div class="busqueda">
-                        <label class="form-label busqueda__etiqueta" for="buscar-curso" data-i18n="buscarPorCodigoONombre">Buscar por código o nombre</label>
-                        <input class="form-control busqueda__control" id="buscar-curso" name="busqueda" type="search" placeholder="Buscar curso..." autocomplete="off" aria-controls="listado-cursos" data-i18n-placeholder="buscarCurso">
+                        <label class="form-label busqueda__etiqueta" for="buscar-curso"
+                            data-i18n="buscarPorCodigoONombre">Buscar por código o nombre</label>
+                        <input class="form-control busqueda__control" id="buscar-curso" name="busqueda" type="search"
+                            placeholder="Buscar curso..." autocomplete="off" aria-controls="listado-cursos"
+                            data-i18n-placeholder="buscarCurso">
                     </div>
                     <div class="busqueda">
-                        <label class="form-label busqueda__etiqueta" for="filtro-area-sefia" data-i18n="areaSEFIA">Área S.E.F.I.A</label>
-                        <select class="form-select busqueda__control" id="filtro-area-sefia" name="areaSefia" aria-controls="listado-cursos">
+                        <label class="form-label busqueda__etiqueta" for="filtro-area-sefia" data-i18n="areaSEFIA">Área
+                            S.E.F.I.A</label>
+                        <select class="form-select busqueda__control" id="filtro-area-sefia" name="areaSefia"
+                            aria-controls="listado-cursos">
                             <option value="" data-i18n="todasLasAreasFiltro">Todas las áreas</option>
                         </select>
                     </div>
                     <div class="busqueda">
-                        <label class="form-label busqueda__etiqueta" for="filtro-tematica" data-i18n="tematica">Temática</label>
-                        <select class="form-select busqueda__control" id="filtro-tematica" name="tematica" aria-controls="listado-cursos">
+                        <label class="form-label busqueda__etiqueta" for="filtro-tematica"
+                            data-i18n="tematica">Temática</label>
+                        <select class="form-select busqueda__control" id="filtro-tematica" name="tematica"
+                            aria-controls="listado-cursos">
                             <option value="" data-i18n="todasLasTematicasFiltro">Todas las temáticas</option>
                         </select>
                     </div>
+                    <div class="busqueda">
+                        <label class="form-label busqueda__etiqueta" for="filtro-carrera">Carrera</label>
+                        <select class="form-select busqueda__control" id="filtro-carrera" name="carreraId"
+                            aria-controls="listado-cursos">
+                            <option value="">Todas las carreras</option>
+                        </select>
+                    </div>
+                    <div class="busqueda">
+                        <label class="form-label busqueda__etiqueta" for="filtro-escuela"
+                            data-i18n="escuelaEtiqueta">Escuela</label>
+                        <select class="form-select busqueda__control" id="filtro-escuela" name="escuelaId"
+                            aria-controls="listado-cursos">
+                            <option value="" data-i18n="todasLasEscuelasFiltro">Todas las escuelas</option>
+                        </select>
+                    </div>
+                    <div class="busqueda">
+                        <label class="form-label busqueda__etiqueta" for="filtro-estado"
+                            data-i18n="estado">Estado</label>
+                        <select class="form-select busqueda__control" id="filtro-estado" name="estadoId"
+                            aria-controls="listado-cursos">
+                            <option value="" data-i18n="todosLosEstadosFiltro">Todos los estados</option>
+                        </select>
+                    </div>
+                    <div class="busqueda">
+                        <label class="form-label busqueda__etiqueta" for="filtro-desde">Registrado desde</label>
+                        <input class="form-control busqueda__control" id="filtro-desde" name="desde" type="date"
+                            aria-controls="listado-cursos">
+                    </div>
+                    <div class="busqueda">
+                        <label class="form-label busqueda__etiqueta" for="filtro-hasta">Registrado hasta</label>
+                        <input class="form-control busqueda__control" id="filtro-hasta" name="hasta" type="date"
+                            aria-controls="listado-cursos">
+                    </div>
                 </div>
-                <p class="formulario__ayuda" id="ayuda-filtros" data-i18n="ayudaFiltrosCombinados">Puede usar uno o varios filtros. Se mostrarán los registros que coincidan con todos los campos completados.</p>
+                <p class="formulario__ayuda" id="ayuda-filtros" data-i18n="ayudaFiltrosCombinados">Puede usar uno o
+                    varios filtros. Se mostrarán los registros que coincidan con todos los campos completados.</p>
                 <p class="formulario__ayuda" id="contador-cursos" role="status"></p>
-                <div class="table-responsive tabla-contenedor" role="region" aria-label="Listado con desplazamiento horizontal" tabindex="0" data-i18n-aria-label="listadoConDesplazamientoHorizontal">
-                    <table id="listado-cursos" role="table" aria-labelledby="titulo-listado" class="table table-striped table-hover tabla tabla--catalogo tabla--amplia" hidden>
-                        <thead role="rowgroup"><tr role="row">
-                            <th role="columnheader" scope="col" data-i18n="codigo">Código</th>
-                            <th role="columnheader" scope="col" data-i18n="nombreEtiqueta">Nombre</th>
-                            <th role="columnheader" scope="col" data-i18n="escuelaEtiqueta">Escuela</th>
-                            <th role="columnheader" scope="col" data-i18n="estado">Estado</th>
-                            <th role="columnheader" scope="col" data-i18n="ultimaModificacion">Última modificación</th>
-                            <th role="columnheader" scope="col" data-i18n="acciones">Acciones</th>
-                        </tr></thead>
+                <div class="table-responsive tabla-contenedor" role="region"
+                    aria-label="Listado con desplazamiento horizontal" tabindex="0"
+                    data-i18n-aria-label="listadoConDesplazamientoHorizontal">
+                    <table id="listado-cursos" role="table" aria-labelledby="titulo-listado"
+                        class="table table-striped table-hover tabla tabla--catalogo tabla--amplia" hidden>
+                        <thead role="rowgroup">
+                            <tr role="row">
+                                <th role="columnheader" scope="col" data-i18n="codigo">Código</th>
+                                <th role="columnheader" scope="col" data-i18n="nombreEtiqueta">Nombre</th>
+                                <th role="columnheader" scope="col" data-i18n="escuelaEtiqueta">Escuela</th>
+                                <th role="columnheader" scope="col" data-i18n="estado">Estado</th>
+                                <th role="columnheader" scope="col" data-i18n="ultimaModificacion">Última modificación
+                                </th>
+                                <th role="columnheader" scope="col" data-i18n="acciones">Acciones</th>
+                            </tr>
+                        </thead>
                         <tbody id="tabla-cursos" role="rowgroup"></tbody>
                     </table>
                     <p class="estado-vacio" id="vacio-cursos" role="status" hidden></p>
@@ -82,4 +133,5 @@
         integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu" crossorigin="anonymous"
         defer></script>
 </body>
+
 </html>
