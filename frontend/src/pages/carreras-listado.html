@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title data-i18n="areasSEFIASgc">Áreas S.E.F.I.A | SGC</title>
+    <title data-i18n="carrerasSgc">Carreras | SGC</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css"
           integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
     <link rel="stylesheet" href="../css/estilos.css">
@@ -11,8 +11,10 @@
     <script src="../js/traducciones.js" defer></script>
     <script src="../js/idioma.js" defer></script>
     <script src="../js/almacenamiento.js" defer></script>
+    <script src="../js/carreras-validacion.js" defer></script>
+    <script src="../js/carreras-datos.js" defer></script>
     <script src="../js/interfaz.js" defer></script>
-    <script src="../js/areas-sefia-listado.js" defer></script>
+    <script src="../js/carreras-listado.js" defer></script>
     <script src="../js/sesion.js" defer></script>
 </head>
 
@@ -25,22 +27,22 @@
         <nav class="navbar-expand-md navegacion" aria-label="Menú principal" data-i18n-aria-label="menuPrincipal" data-seccion="catalogos"></nav>
 
         <main class="contenido" id="contenido">
-            <p class="ruta" data-i18n="catalogosAreasSEFIA">Catálogos / Áreas S.E.F.I.A</p>
+            <p class="ruta" data-i18n="catalogosCarreras">Catálogos / Carreras</p>
 
             <section class="catalogo__cabecera">
-                <img class="icono" src="../img/catalogos.svg" alt="">
+                <img class="icono" src="../img/cursos.svg" alt="">
                 <div>
-                    <h1 data-i18n="areasSEFIA">Áreas S.E.F.I.A</h1>
-                    <p data-i18n="catalogoInstitucional">Catálogo institucional</p>
+                    <h1 data-i18n="carreras">Carreras</h1>
+                    <p data-i18n="organizacionInstitucional">Organización institucional</p>
                 </div>
-                <a class="btn btn-primary boton boton--principal" href="areas-sefia-formulario.html" data-i18n="registrarAreaSEFIA">Registrar área S.E.F.I.A</a>
+                <a class="btn btn-primary boton boton--principal" href="carreras-formulario.html" data-i18n="registrarCarrera">Registrar carrera</a>
             </section>
 
-            <section class="listado" aria-label="Áreas S.E.F.I.A registradas" data-i18n-aria-label="areasSEFIARegistradas">
+            <section class="listado" aria-label="Carreras registradas" data-i18n-aria-label="carrerasRegistradas">
                 <div class="listado__herramientas">
                     <div class="busqueda">
                         <label class="form-label busqueda__etiqueta" for="buscar" data-i18n="buscarPorCodigoONombre">Buscar por código o nombre</label>
-                        <input class="form-control busqueda__control" id="buscar" name="busqueda" type="search" placeholder="Buscar área S.E.F.I.A..." autocomplete="off" data-i18n-placeholder="buscarAreaSEFIA">
+                        <input class="form-control busqueda__control" id="buscar" name="busqueda" type="search" placeholder="Buscar carrera..." autocomplete="off" data-i18n-placeholder="buscarCarrera">
                     </div>
                 </div>
 
@@ -52,8 +54,8 @@
                             <tr>
                                 <th scope="col" data-i18n="codigo">Código</th>
                                 <th scope="col" data-i18n="nombreEtiqueta">Nombre</th>
-                                <th scope="col" data-i18n="descripcion">Descripción</th>
-                                <th scope="col" data-i18n="acciones">Acciones</th>
+                                <th scope="col" data-i18n="escuelaAsociadaEtiqueta">Escuela asociada</th>
+                                <th scope="col" data-i18n="accion">Acción</th>
                             </tr>
                         </thead>
                         <tbody id="registros"></tbody>
@@ -62,7 +64,15 @@
                 </div>
             </section>
 
-            <p class="alert aviso" id="aviso" hidden></p>
+            <dialog id="confirmar-eliminar-carrera" class="mensaje-exito" aria-labelledby="pregunta-eliminar-carrera" aria-describedby="carrera-elegida">
+                <h2 id="pregunta-eliminar-carrera" data-i18n="confirmarEliminarCarrera">¿Eliminar esta carrera?</h2>
+                <p id="carrera-elegida"></p>
+                <form method="dialog" class="d-flex justify-content-center gap-2">
+                    <button value="cancelar" class="btn btn-secondary" autofocus data-i18n="cancelar">Cancelar</button>
+                    <button value="eliminar" class="btn btn-danger" data-i18n="eliminarEscuelaBoton">Eliminar</button>
+                </form>
+            </dialog>
+            <p class="alert aviso" id="aviso" role="alert" hidden></p>
         </main>
     </div>
 

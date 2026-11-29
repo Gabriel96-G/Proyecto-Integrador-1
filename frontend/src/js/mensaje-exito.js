@@ -25,9 +25,15 @@ function mostrarMensajeExito(texto, listado) {
 
     let aceptado = false;
     function alCerrar() {
-        ventana.remove();
-        if (aceptado || !migrada) window.location.href = listado;
-        else origen?.focus(); // Si se cierra con Escape, el registro sigue guardado.
+    ventana.remove();
+
+    if (aceptado || !migrada) {
+        const separador = listado.includes("?") ? "&" : "?";
+        window.location.href =
+            listado + separador + "actualizado=" + Date.now();
+    } else {
+        origen?.focus();
+    }
     }
 
     if (usarBootstrap) {
