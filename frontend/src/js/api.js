@@ -1,10 +1,14 @@
 // Cliente compartido por las pantallas. La dirección puede cambiarse antes de cargar este archivo.
 window.SGC = window.SGC || {};
 SGC.Api = (() => {
-    const base = window.SGC_API_URL || 'http://127.0.0.1:4000/api';
+    const base = window.SGC_API_URL || '/api';
 
     async function pedir(ruta, metodo = 'GET', datos) {
-        const opciones = { method: metodo, headers: { Accept: 'application/json' } };
+        const opciones = {
+            method: metodo,
+            headers: { Accept: 'application/json' },
+            cache: metodo === 'GET' ? 'no-store' : 'default'
+        };
         if (datos !== undefined) {
             opciones.headers['Content-Type'] = 'application/json';
             opciones.body = JSON.stringify(datos);
@@ -24,6 +28,7 @@ SGC.Api = (() => {
         if (!respuesta.ok) {
             const error = new Error(resultado?.mensaje || resultado?.message || 'Error HTTP ' + respuesta.status);
             error.status = respuesta.status;
+            error.campo = resultado?.campo;
             throw error;
         }
         return resultado;

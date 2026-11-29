@@ -10,7 +10,7 @@ SGC.CursosValidacion = (() => {
             .toLowerCase();
     }
 
-    function validar(entrada, registros, escuelas) {
+    function validar(entrada, registros, escuelas, carreras) {
         const errores = {};
 
         // Validar la escuela asociada.
@@ -23,8 +23,8 @@ SGC.CursosValidacion = (() => {
         }
         const carreraIds = entrada.carreraIds ?? [];
         const carrerasDeLaEscuela = carreraIds.length
-            ? SGC.Datos.leer('carreras').filter(carrera =>
-                String(carrera.escuela) === String(entrada.escuela))
+            ? (carreras ?? SGC.Datos.leer('carreras')).filter(carrera =>
+                String(carrera.escuelaId ?? carrera.escuela) === String(entrada.escuela))
             : [];
 
         if (!Array.isArray(carreraIds) || carreraIds.some(id =>
