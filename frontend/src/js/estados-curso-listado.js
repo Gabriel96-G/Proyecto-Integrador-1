@@ -41,8 +41,7 @@ function agregarFila(estado) {
 
     const eliminar = document.createElement("button");
     eliminar.type = "button";
-    eliminar.className = "btn btn-link enlace-accion text-danger ms-2 p-0";
-    eliminar.textContent = "Eliminar";
+    eliminar.className = "btn btn-outline-danger btn-sm ms-2";    eliminar.textContent = "Eliminar";
     eliminar.addEventListener("click", function () {
         estadoPendiente = estado;
         nombreEstadoEliminar.textContent = estado.codigo + " - " + estado.nombre;

@@ -1,2 +1,2 @@
-// Un solo almacén por proceso. El módulo de cursos debe usar este mismo arreglo.
-module.exports = { estados: [], cursos: [] };
+// Un solo almacén por proceso. Los módulos comparten estos mismos arreglos.
+module.exports = { estados: [], escuelas: [], cursos: [] };

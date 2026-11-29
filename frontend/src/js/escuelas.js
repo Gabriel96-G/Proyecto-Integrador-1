@@ -1,4 +1,4 @@
-// HU-13 y HU-16: Registro y modificación de escuelas.
+// HU-13 y HU-16: Registro y modificación de escuelas mediante la API.
 
 const formulario = document.getElementById("formulario-escuela");
 const campoCodigo = document.getElementById("codigo");
@@ -11,18 +11,16 @@ const mensajeNombre = document.getElementById("nombre-mensaje");
 const mensajeDirector = document.getElementById("director-mensaje");
 const mensajeResultado = document.getElementById("mensaje-resultado");
 
-// El enlace Editar envía el código de la escuela en la dirección de la página.
 let codigoOriginal = new URLSearchParams(window.location.search).get("codigo");
 const modificando = codigoOriginal !== null;
+let escuelaOriginal = null;
 
-// Muestra un error debajo de un campo.
 function mostrarError(campo, lugarMensaje, texto) {
     campo.classList.add("is-invalid");
     campo.setAttribute("aria-invalid", "true");
     SGC.Idioma.texto(lugarMensaje, texto);
 }
 
-// Muestra el mensaje general del formulario.
 function mostrarAviso(texto, tipo) {
     SGC.Idioma.texto(mensajeResultado, texto);
     mensajeResultado.className = tipo === "error"
@@ -31,26 +29,19 @@ function mostrarAviso(texto, tipo) {
     mensajeResultado.hidden = false;
 }
 
-// Borra los errores anteriores.
 function limpiarMensajes() {
-    if (botonGuardar.disabled) return;
     formulario.querySelectorAll(".is-invalid").forEach(campo => {
         campo.classList.remove("is-invalid");
         campo.removeAttribute("aria-invalid");
     });
-
     SGC.Idioma.texto(mensajeCodigo, "");
     SGC.Idioma.texto(mensajeNombre, "");
     SGC.Idioma.texto(mensajeDirector, "");
     mensajeResultado.hidden = true;
 }
 
-// Agrega un director al selector sin repetir las opciones existentes.
 function agregarDirector(nombre) {
-    const existe = Array.from(campoDirector.options).some(function (opcion) {
-        return opcion.value === nombre;
-    });
-
+    const existe = Array.from(campoDirector.options).some(opcion => opcion.value === nombre);
     if (nombre && !existe) {
         const opcion = document.createElement("option");
         opcion.value = nombre;
@@ -65,122 +56,85 @@ function nombresDirectoresActivos() {
         .map(u => [u.nombre, u.primerApellido, u.segundoApellido].filter(Boolean).join(" "));
 }
 
-try {
-    nombresDirectoresActivos().forEach(agregarDirector);
+async function cargarFormulario() {
+    try {
+        nombresDirectoresActivos().forEach(agregarDirector);
+        if (!modificando) return;
 
-    if (modificando) {
-        SGC.Idioma.texto(document.querySelector('title'), "Modificar escuela");
+        botonGuardar.disabled = true;
+        SGC.Idioma.texto(document.querySelector("title"), "Modificar escuela");
         SGC.Idioma.texto(document.getElementById("titulo-escuela"), "Modificar escuela");
         SGC.Idioma.texto(document.getElementById("ruta-escuela"), "Catálogos / Escuelas / Modificar registro");
         SGC.Idioma.texto(botonGuardar, "Guardar cambios");
 
-        const escuela = SGC.Datos.leer("escuelas").find(function (registro) {
-            return String(registro.codigo).trim().toUpperCase() === codigoOriginal.trim().toUpperCase();
-        });
+        escuelaOriginal = (await SGC.Escuelas.listar()).find(registro =>
+            String(registro.codigo).trim().toUpperCase() === codigoOriginal.trim().toUpperCase()
+        );
 
-        if (escuela) {
-            campoCodigo.value = escuela.codigo;
-            campoNombre.value = escuela.nombre;
-            campoDirector.value = escuela.directorAsociado || "";
-        } else {
+        if (!escuelaOriginal) {
             mostrarAviso("No se encontró la escuela. Vuelva al listado.", "error");
-            botonGuardar.disabled = true;
+            return;
         }
+
+        agregarDirector(escuelaOriginal.directorAsociado);
+        campoCodigo.value = escuelaOriginal.codigo;
+        campoNombre.value = escuelaOriginal.nombre;
+        campoDirector.value = escuelaOriginal.directorAsociado || "";
+        botonGuardar.disabled = false;
+    } catch (error) {
+        mostrarAviso("No se pudieron cargar los datos. Vuelva al listado y revise los registros.", "error");
+        botonGuardar.disabled = true;
     }
-} catch (error) {
-    mostrarAviso("No se pudieron cargar los datos. Vuelva al listado y revise los registros.", "error");
-    botonGuardar.disabled = true;
 }
 
-formulario.addEventListener("submit", function (evento) {
+cargarFormulario();
+
+formulario.addEventListener("submit", async function (evento) {
     evento.preventDefault();
     if (botonGuardar.disabled) return;
     limpiarMensajes();
 
     const codigo = campoCodigo.value.trim().toUpperCase();
     const nombre = campoNombre.value.trim();
-    const director = campoDirector.value;
+    const directorAsociado = campoDirector.value;
     let hayErrores = false;
 
-    // Valida los campos obligatorios.
-    if (codigo === "") {
+    if (!codigo) {
         mostrarError(campoCodigo, mensajeCodigo, "Ingrese el código.");
         hayErrores = true;
     }
-
-    if (nombre === "") {
+    if (!nombre) {
         mostrarError(campoNombre, mensajeNombre, "Ingrese el nombre.");
         hayErrores = true;
     }
-
-    if (director === "") {
-        mostrarError(
-            campoDirector,
-            mensajeDirector,
-            "Seleccione un director."
-        );
+    if (!directorAsociado) {
+        mostrarError(campoDirector, mensajeDirector, "Seleccione un director.");
+        hayErrores = true;
+    }
+    if (directorAsociado && !nombresDirectoresActivos().includes(directorAsociado)) {
+        mostrarError(campoDirector, mensajeDirector, "Seleccione un director activo.");
         hayErrores = true;
     }
 
+    if (hayErrores) {
+        mostrarAviso("Revise los campos señalados.", "error");
+        formulario.querySelector(".is-invalid").focus();
+        return;
+    }
+
+    botonGuardar.disabled = true;
     try {
-        if (director && !nombresDirectoresActivos().includes(director)) {
-            mostrarError(campoDirector, mensajeDirector, "Seleccione un director activo.");
-            hayErrores = true;
-        }
-        // Vuelve a leer los datos para conservar los demás registros.
-        const escuelas = SGC.Datos.leer("escuelas");
-        const indice = modificando ? escuelas.findIndex(function (escuela) {
-            return String(escuela.codigo).trim().toUpperCase() === codigoOriginal.trim().toUpperCase();
-        }) : -1;
-
-        if (modificando && indice === -1) {
-            mostrarAviso("La escuela ya no está disponible. Vuelva al listado.", "error");
-            botonGuardar.disabled = true;
-            return;
-        }
-
-        // Al editar, no cuenta como repetido el código de la propia escuela.
-        const codigoRepetido = escuelas.some(function (escuela, posicion) {
-            return posicion !== indice && String(escuela.codigo).trim().toUpperCase() === codigo;
-        });
-
-        if (codigo !== "" && codigoRepetido) {
-            mostrarError(campoCodigo, mensajeCodigo, "Ya existe una escuela con este código.");
-            hayErrores = true;
-        }
-
-        if (hayErrores) {
-            mostrarAviso("Revise los campos señalados.", "error");
-            formulario.querySelector(".is-invalid").focus();
-            return;
-        }
-
-        const datos = { codigo: codigo, nombre: nombre, directorAsociado: director };
-
-        if (modificando) {
-            const anterior = escuelas[indice];
-            // Conserva el identificador que ya utilizan las carreras y los cursos.
-            escuelas[indice] = { ...anterior, ...datos, id: anterior.id || anterior.codigo };
-        } else {
-            escuelas.push({ ...datos, id: crypto.randomUUID() });
-        }
-
-        localStorage.setItem("escuelas", JSON.stringify(escuelas));
-
-        if (modificando) {
-            codigoOriginal = codigo;
-            window.history.replaceState(null, "", "?codigo=" + encodeURIComponent(codigo));
-            mostrarAviso("Los cambios de la escuela se guardaron correctamente.", "confirmacion");
-        } else {
-            formulario.reset();
-            mostrarAviso("La escuela se registró correctamente.", "confirmacion");
-        }
-        mostrarMensajeExito(modificando ? "La escuela se modificó con éxito." :
-            "La escuela se guardó con éxito.", "escuelas-listado.html");
+        const datos = { codigo, nombre, directorAsociado };
+        await SGC.Escuelas.guardar(datos, escuelaOriginal);
+        mostrarMensajeExito(
+            modificando ? "La escuela se modificó con éxito." : "La escuela se guardó con éxito.",
+            "escuelas-listado.html"
+        );
     } catch (error) {
-        mostrarAviso("No se pudo guardar la escuela. Revise los datos guardados o el espacio disponible.", "error");
+        if (error.status === 409) mostrarError(campoCodigo, mensajeCodigo, error.message);
+        mostrarAviso(error.status === 409 ? error.message : "No se pudo guardar la escuela. Intente nuevamente.", "error");
+        botonGuardar.disabled = false;
     }
 });
 
-// Limpia los mensajes cuando se modifica un campo.
 formulario.addEventListener("input", limpiarMensajes);
