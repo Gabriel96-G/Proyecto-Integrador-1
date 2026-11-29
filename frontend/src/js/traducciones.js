@@ -365,6 +365,7 @@ SGC.Traducciones = {
     aunSinRegistrar: ["Aún sin registrar","Not yet recorded"],
     ultimaModificacionDeMetadata: ["Última modificación de metadata:","Metadata last updated:"],
     guardarCurso: ["Guardar curso","Save course"],
+    metodologiaVinculadaImpideEliminar: ["No se puede eliminar la metodología porque está asociada a uno o más cursos.","The methodology cannot be deleted because it is associated with one or more courses."],
     guardarComoBorrador: ["Guardar como borrador","Save as draft"],
     modificarCursoSgc: ["Modificar curso | SGC","Edit course | SGC"],
     cursosModificacion: ["Cursos / Modificación","Courses / Edit"],

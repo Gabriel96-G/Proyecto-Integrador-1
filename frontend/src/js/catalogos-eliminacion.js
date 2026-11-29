@@ -1,5 +1,8 @@
 SGC.EliminacionCatalogo = (() => {
-    function preparar(campo, listar, busqueda) {
+    function preparar(campo, listar, busqueda, operaciones = {}) {
+        const eliminar = operaciones.eliminar ?? (registro => SGC.CatalogosCurso.eliminar(campo, registro));
+        const comprobar = operaciones.comprobar === false
+            ? null : (registro => SGC.CatalogosCurso.comprobarBaja(campo, registro));
         const dialogo = document.getElementById("confirmar-eliminar");
         const elegido = document.getElementById("registro-elegido");
         const aviso = document.getElementById("aviso-eliminacion");
@@ -17,7 +20,7 @@ SGC.EliminacionCatalogo = (() => {
             if (!registro || dialogo.returnValue !== "eliminar") return;
 
             try {
-                await SGC.CatalogosCurso.eliminar(campo, registro);
+                await eliminar(registro);
                 await listar();
                 avisar("Se eliminó el registro.", true);
                 busqueda.focus();
@@ -34,7 +37,7 @@ SGC.EliminacionCatalogo = (() => {
             SGC.Idioma.atributo(boton, "aria-label", "Eliminar registro " + registro.nombre);
             boton.addEventListener("click", () => {
                 try {
-                    SGC.CatalogosCurso.comprobarBaja(campo, registro);
+                    comprobar?.(registro);
                     pendiente = registro;
                     elegido.textContent = registro.codigo + " · " + registro.nombre;
                     aviso.hidden = true;
