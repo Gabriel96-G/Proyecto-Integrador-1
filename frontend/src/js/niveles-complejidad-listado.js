@@ -4,7 +4,7 @@ const tablaNiveles = document.getElementById("tabla-niveles");
 const cuerpoTabla = document.getElementById("cuerpo-tabla-niveles");
 const mensajeListado = document.getElementById("mensaje-listado");
 const campoBusqueda = document.getElementById("buscar-nivel");
-const agregarEliminarNivel = SGC.EliminacionCatalogo.preparar("nivelComplejidad", mostrarNiveles, campoBusqueda);
+let niveles = [];
 
 // Permite buscar sin distinguir mayúsculas ni tildes.
 function normalizarTexto(texto) {
@@ -12,59 +12,6 @@ function normalizarTexto(texto) {
         .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 }
 
-// Agrega los valores iniciales si el catálogo todavía no existe.
-function crearNivelesIniciales() {
-    if (SGC.CatalogosCurso.claves.nivelComplejidad.every(clave => localStorage.getItem(clave) === null)) {
-        const nivelesIniciales = [
-            {
-                codigo: "1",
-                nombre: "Básico",
-                descripcion: "Nivel básico."
-            },
-            {
-                codigo: "2",
-                nombre: "Intermedio",
-                descripcion: "Nivel intermedio."
-            },
-            {
-                codigo: "3",
-                nombre: "Avanzado",
-                descripcion: "Nivel avanzado."
-            },
-            {
-                codigo: "4",
-                nombre: "Certificación",
-                descripcion: "Nivel de certificación."
-            },
-            {
-                codigo: "5",
-                nombre: "Nivel variable",
-                descripcion: "Nivel definido según el curso."
-            }
-        ];
-
-        localStorage.setItem(
-            "nivelesComplejidad",
-            JSON.stringify(nivelesIniciales)
-        );
-    }
-}
-
-// Obtiene los niveles guardados.
-function obtenerNiveles() {
-    try {
-        return SGC.CatalogosCurso.leer("nivelComplejidad");
-    } catch (error) {
-        console.error(
-            "No fue posible cargar los niveles de complejidad.",
-            error
-        );
-    }
-
-    return [];
-}
-
-// Agrega un nivel a la tabla.
 function agregarFila(nivel) {
     const fila = document.createElement("tr");
 
@@ -83,50 +30,51 @@ function agregarFila(nivel) {
     editar.className = "enlace-accion";
     SGC.Idioma.texto(editar, "Editar");
     editar.href = "niveles-complejidad-formulario.html?codigo=" + encodeURIComponent(nivel.codigo);
-    SGC.Idioma.atributo(editar, 'aria-label', "Editar nivel " + nivel.nombre);
+    SGC.Idioma.atributo(editar, "aria-label", "Editar nivel " + nivel.nombre);
     accion.appendChild(editar);
     agregarEliminarNivel(accion, nivel);
 
-    fila.appendChild(codigo);
-    fila.appendChild(nombre);
-    fila.appendChild(descripcion);
-    fila.appendChild(accion);
-
+    fila.append(codigo, nombre, descripcion, accion);
     cuerpoTabla.appendChild(fila);
 }
 
-// Muestra los niveles cuyo código o nombre contiene el texto buscado.
 function mostrarNiveles() {
-    const niveles = obtenerNiveles();
     const texto = normalizarTexto(campoBusqueda.value);
-    const filtrados = niveles.filter(function (nivel) {
-        return normalizarTexto(nivel.codigo).includes(texto) ||
-            normalizarTexto(nivel.nombre).includes(texto);
-    });
+    const filtrados = niveles.filter(nivel =>
+        normalizarTexto(nivel.codigo).includes(texto) ||
+        normalizarTexto(nivel.nombre).includes(texto)
+    );
 
-    cuerpoTabla.innerHTML = "";
+    cuerpoTabla.replaceChildren();
+    tablaNiveles.hidden = !filtrados.length;
+    mensajeListado.hidden = !!filtrados.length;
 
-    if (filtrados.length === 0) {
-        tablaNiveles.hidden = true;
-        SGC.Idioma.texto(mensajeListado, niveles.length === 0
-            ? "No existen niveles de complejidad registrados."
-            : "No se encontraron niveles con ese código o nombre.");
-        mensajeListado.hidden = false;
+    if (!filtrados.length) {
+        SGC.Idioma.texto(mensajeListado, niveles.length
+            ? "No se encontraron niveles con ese código o nombre."
+            : "No existen niveles de complejidad registrados.");
         return;
     }
-
-    mensajeListado.hidden = true;
-    tablaNiveles.hidden = false;
 
     filtrados.forEach(agregarFila);
 }
 
-crearNivelesIniciales();
-mostrarNiveles();
+async function cargarNiveles() {
+    try {
+        niveles = await SGC.NivelesComplejidad.listar();
+        mostrarNiveles();
+    } catch (error) {
+        tablaNiveles.hidden = true;
+        mensajeListado.hidden = false;
+        SGC.Idioma.texto(mensajeListado, "No se pudieron cargar los niveles de complejidad.");
+    }
+}
 
-// Actualiza el listado al escribir o borrar la búsqueda.
+const agregarEliminarNivel = SGC.EliminacionCatalogo.preparar(
+    "nivelComplejidad",
+    cargarNiveles,
+    campoBusqueda
+);
+
 campoBusqueda.addEventListener("input", mostrarNiveles);
-window.addEventListener("pageshow", mostrarNiveles);
-window.addEventListener("storage", evento => {
-    if (evento.key === null || SGC.CatalogosCurso.claves.nivelComplejidad.includes(evento.key)) mostrarNiveles();
-});
+window.addEventListener("pageshow", cargarNiveles);
