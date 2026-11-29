@@ -11,6 +11,8 @@
     <script src="../js/traducciones.js" defer=""></script>
     <script src="../js/idioma.js" defer=""></script>
     <script src="../js/almacenamiento.js" defer></script>
+    <script src="../js/api.js" defer></script>
+    <script src="../js/escuelas-datos.js" defer></script>
     <script src="../js/escuelas-listado.js" defer=""></script>
     <script src="../js/sesion.js" defer=""></script>
 </head>
@@ -53,8 +55,7 @@
                 <p id="aviso-escuela" class="alert" role="status" hidden></p>
                 <dialog id="confirmar-eliminar" class="mensaje-exito" aria-labelledby="pregunta-eliminar" aria-describedby="escuela-elegida">
                     <h2 id="pregunta-eliminar" data-i18n="confirmarEliminarEscuela">¿Eliminar esta escuela?</h2>
-                    <p id="escuela-elegida"></p>
-                    <form method="dialog" class="d-flex justify-content-center gap-2">
+                        <p id="escuela-elegida" class="fw-bold"></p>                    <form method="dialog" class="d-flex justify-content-center gap-2">
                         <button value="cancelar" class="btn btn-secondary" autofocus data-i18n="cancelar">Cancelar</button>
                         <button value="eliminar" class="btn btn-danger" data-i18n="eliminarEscuelaBoton">Eliminar</button>
                     </form>
