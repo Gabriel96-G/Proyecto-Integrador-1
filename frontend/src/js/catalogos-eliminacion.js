@@ -18,7 +18,7 @@ SGC.EliminacionCatalogo = (() => {
 
             try {
                 await SGC.CatalogosCurso.eliminar(campo, registro);
-                listar();
+                await listar();
                 avisar("Se eliminó el registro.", true);
                 busqueda.focus();
             } catch (error) {

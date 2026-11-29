@@ -64,6 +64,10 @@ SGC.CatalogosCurso = (() => {
 
     function eliminar(campo, seleccion) {
         return conBloqueo(() => {
+            if (campo === "nivelComplejidad" && SGC.NivelesComplejidad) {
+                comprobarBaja(campo, seleccion);
+                return SGC.NivelesComplejidad.eliminar(seleccion);
+            }
             const { registros, indice } = comprobarBaja(campo, seleccion);
             registros.splice(indice, 1);
             localStorage.setItem(claves[campo][0], JSON.stringify(registros));

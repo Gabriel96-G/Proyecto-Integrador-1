@@ -2,6 +2,7 @@ const express = require('express');
 const cors = require('cors');
 const estados = require('./routes/estados-curso.routes');
 const escuelas = require('./routes/escuelas.routes');
+const niveles = require('./routes/niveles-complejidad.routes');
 const session = require('express-session');
 const sesion = require('./routes/sesion.routes');
 const app = express();
@@ -31,6 +32,7 @@ if (process.env.SESSION_SECRET) {
 app.get('/api', (req, res) => res.json({ mensaje: 'API del proyecto en funcionamiento.' }));
 app.use('/api/estados-curso', estados);
 app.use('/api/escuelas', escuelas);
+app.use('/api/niveles-complejidad', niveles);
 app.use('/api/cursos', require('./routes/cursos.routes'));
 app.use(express.static(require('node:path').resolve(__dirname, '../../frontend/src')));
 app.use((req, res) => res.status(404).json({ mensaje: 'La ruta no existe.' }));
