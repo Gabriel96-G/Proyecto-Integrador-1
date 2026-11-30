@@ -36,6 +36,7 @@ app.use('/api/niveles-complejidad', niveles);
 app.use('/api/cursos', require('./routes/cursos.routes'));
 app.use('/api/metodologias', require('./routes/metodologias.routes'));
 app.use('/api/casas-certificadoras', require('./routes/casas-certificadoras.routes'));
+app.use('/api/auth', require('./routes/contrasenas.routes'));
 app.use('/api', require('./routes/administracion.routes').router);
 app.use(express.static(require('node:path').resolve(__dirname, '../../frontend/src')));
 app.use((req, res) => res.status(404).json({ mensaje: 'La ruta no existe.' }));

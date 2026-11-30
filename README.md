@@ -1,77 +1,28 @@
 # Sistema de Gestión Curricular — CENFOTEC
 
-Proyecto académico del curso Proyecto Integrador 1 de la Universidad CENFOTEC.
+Proyecto académico de Proyecto Integrador 1, Universidad CENFOTEC.
 
-El sistema permite administrar usuarios, catálogos institucionales y la información de los cursos.
-
-## Integrantes
+## Equipo
 
 - Alejandro Gabriel Medrano Ruiz
 - Aylin Salazar Delgado
 - Daniel García Monge
 
-## Tecnologías
+## Organización
 
-- HTML
-- CSS
-- JavaScript nativo
-- localStorage para guardar los datos del prototipo
-- sessionStorage para mantener la sesión del usuario
+- frontend/src: páginas, Bootstrap, estilos y JavaScript.
+- backend/src: servidor Express, sesión y conexión compartida a MongoDB.
+- documentacion: diseño, requisitos y verificación de historias.
 
-## Organización del proyecto
+## Ejecutar
 
-src/
-├── index.html
-├── pages/     Páginas del sistema
-├── css/       Estilos compartidos y del módulo de cursos
-├── js/        Validaciones, almacenamiento e interacción
-└── img/       Logotipo e iconos
+Instale las dependencias con npm ci --prefix backend. Configure MONGODB_URI y SESSION_SECRET en el entorno del proceso y ejecute npm start --prefix backend.
+La aplicación se abre desde http://127.0.0.1:4000/pages/login.html para compartir la cookie de sesión.
+Las credenciales de Atlas son independientes de las cuentas de la aplicación y deben mantenerse fuera del repositorio.
 
-El documento de diseño se encuentra en la raíz del repositorio.
+La API utiliza backend/src/db.js, la base sgc y la sesión de /api/sesion del equipo.
+Usuarios, carreras, áreas SEFIA y temáticas se integran con Cursos y Metodologías mediante los mismos ObjectId y la cookie sgc.sid.
+Las contraseñas de la aplicación utilizan Argon2id.
 
-## Ejecución
-
-1. Descargar o clonar el repositorio.
-2. Abrir src/index.html en el navegador.
-3. Seleccionar “Ingresar al sistema”.
-4. Iniciar sesión con una cuenta de administrador registrada
-   en el navegador utilizado para las pruebas.
-
-Para trabajar con un servidor local, mantener la misma dirección
-y puerto durante las pruebas.
-
-## Módulos
-
-- Usuarios: registro, consulta, búsqueda, edición y asignación de roles.
-- Catálogos: información institucional utilizada en los cursos,
-  como escuelas, carreras, áreas SEFIA y temáticas.
-- Cursos: registro progresivo, listado y consulta de información.
-
-## Almacenamiento de datos
-
-Esta versión funciona como un prototipo con almacenamiento local.
-No utiliza una base de datos ni un servidor de autenticación.
-
-Los datos se guardan en el navegador utilizado. Al cambiar de navegador,
-dirección o puerto, pueden no estar disponibles los mismos registros.
-
-## Cuenta de prueba
-
-Al abrir el inicio de sesión, el sistema crea esta cuenta si todavía no existe:
-
-- Correo: prueba@ucenfotec.ac.cr
-- Contraseña: Prueba2026
-- Rol: administrador
-- Estado: activo
-
-Esta cuenta se utiliza únicamente para las pruebas del prototipo.
-
-## Interfaz
-
-Las páginas comparten colores, tipografía, navegación y estilos generales.
-La distribución de la información se adapta a cada módulo y a los datos
-que se necesitan consultar o registrar.
-
-El selector de la cabecera permite cambiar entre español e inglés.
-La selección se mantiene al navegar en la misma pestaña.
-Los textos se organizan en `src/js/traducciones.js`.
+La inicialización existente del equipo se documenta en backend/README.md. Esta entrega no ejecuta ni vuelve a poblar automáticamente la base compartida.
+Las migraciones de los otros catálogos se conservan en los PR de sus responsables; esta entrega cubre los módulos asignados en HU-I2-21.

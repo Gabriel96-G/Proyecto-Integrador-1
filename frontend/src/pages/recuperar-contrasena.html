@@ -10,6 +10,8 @@
     <script src="../js/plantilla-bootstrap.js" defer></script>
     <script src="../js/traducciones.js" defer=""></script>
     <script src="../js/idioma.js" defer=""></script>
+    <script src="../js/api.js" defer></script>
+    <script src="../js/cuenta-seguridad.js" defer></script>
 </head>
 <body class="con-bootstrap">
     <!-- Encabezado institucional -->
@@ -17,24 +19,40 @@
 
     <main class="contenedor">
         <div class="recuperacion">
-            <!-- Formulario demostrativo -->
+            <!-- Recuperación con código de un solo uso -->
             <section class="recuperacion__contenido" aria-labelledby="titulo-recuperacion">
                 <h1 id="titulo-recuperacion" data-i18n="recuperarAcceso">Recuperar acceso</h1>
                 <p data-i18n="ingreseSuCorreoInstitucional">Ingrese su correo institucional.</p>
 
-                <form class="formulario" aria-describedby="aviso-demostracion">
+                <p id="aviso" class="alert" role="status" aria-live="polite" hidden></p>
+                <form id="recuperar-clave" class="formulario">
                     <div class="formulario__campo">
                         <label class="form-label formulario__etiqueta" for="correo" data-i18n="correoInstitucionalEtiqueta">Correo institucional</label>
-                        <input class="form-control formulario__control" id="correo" name="correo" type="email" autocomplete="email" placeholder="usuario@ucenfotec.ac.cr" data-i18n-placeholder="usuarioUcenfotecAcCr">
+                        <input class="form-control formulario__control" id="correo" required name="correo" type="email" autocomplete="email" placeholder="usuario@ucenfotec.ac.cr" data-i18n-placeholder="usuarioUcenfotecAcCr">
                     </div>
 
-                    <button class="btn btn-primary boton boton--principal boton--completo" type="submit" disabled="" data-i18n="solicitarRecuperacion">
+                    <fieldset id="restablecer-panel" class="recuperacion__campos" hidden disabled>
+                        <legend class="fs-6" data-i18n="introduzcaCodigoRecuperacion">Ingrese el código recibido y su nueva contraseña.</legend>
+                        <div class="formulario__campo">
+                            <label class="form-label" for="codigo" data-i18n="codigoRecuperacion">Código de recuperación</label>
+                            <input class="form-control" id="codigo" name="codigo" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" required>
+                        </div>
+                        <div class="formulario__campo">
+                            <label class="form-label" for="nueva-contrasena" data-i18n="nuevaContrasena">Nueva contraseña</label>
+                            <input class="form-control" id="nueva-contrasena" name="nuevaContrasena" type="password" autocomplete="new-password" minlength="8" maxlength="15" required>
+                        </div>
+                        <div class="formulario__campo">
+                            <label class="form-label" for="confirmar-contrasena" data-i18n="confirmarContrasena">Confirmar contraseña</label>
+                            <input class="form-control" id="confirmar-contrasena" name="confirmarContrasena" type="password" autocomplete="new-password" minlength="8" maxlength="15" required>
+                        </div>
+                        <p class="formulario__ayuda" data-i18n="politicaClaveSprint5">Use de 8 a 15 caracteres con mayúscula, minúscula y número.</p>
+                    </fieldset>
+                    <button id="reenviar-codigo" class="btn btn-outline-secondary my-3" type="button" data-i18n="reenviarCodigo" hidden>Reenviar código</button>
+                    <button class="btn btn-primary boton boton--principal boton--completo" type="submit" data-i18n="solicitarRecuperacion">
                         Solicitar recuperación
                     </button>
 
-                    <p id="aviso-demostracion" class="formulario__ayuda" data-i18n="vistaDemostrativaNoSeEnviaranCorreos">
-                        Vista demostrativa: no se enviarán correos.
-                    </p>
+
                 </form>
 
                 <a class="enlace-accion" href="login.html" data-i18n="volverAlInicioDeSesion">‹ Volver al inicio de sesión</a>
@@ -46,7 +64,7 @@
                     <img class="icono" src="../img/llave.svg" alt="">
                 </div>
                 <h2 data-i18n="suAccesoAlSistema">Su acceso al sistema</h2>
-                <p data-i18n="unaFuncionPrevistaParaUnaProximaIteracion">Una función prevista para una próxima iteración.</p>
+                <p data-i18n="recuperacionInstrucciones">El código vence en 10 minutos y solo puede utilizarse una vez.</p>
             </aside>
         </div>
     </main>

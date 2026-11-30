@@ -62,14 +62,18 @@ Las rutas de Cursos requieren una sesión activa. Para guardar un borrador, envi
 
 El archivo `pruebas.http` permite ejecutar las peticiones desde la extensión REST Client de VS Code.
 
-## HU-I2-02: usuarios y roles
+## Usuarios, carreras, áreas SEFIA y temáticas
 
-Usuarios reutiliza obtenerDb, la base sgc, los ObjectId, Argon2id y la cookie de /api/sesion del mismo servidor. Las pantallas registran cuentas sin foto, buscan por nombre o correo y editan rol y estado. La API valida datos y rechaza correos e identificaciones duplicados, incluidos los registros anteriores sin campos normalizados.
+Estas rutas usan obtenerDb del mismo servidor, la base sgc, los ObjectId y la sesión de /api/sesion. No requieren otra conexión ni otro sistema de autenticación. Usuarios conserva Argon2id, como el inicio de sesión de Cursos.
 
-Rutas: GET/POST /api/usuarios, GET/PATCH/PUT/DELETE /api/usuarios/:id. Se requiere una sesión administrativa. Los errores incluyen mensaje y campos para señalar el dato a corregir. npm test ejecuta las pruebas con MongoDB local aislado y navegador.
+GET y POST: /api/usuarios, /api/carreras, /api/areas-sefia y /api/tematicas. PATCH /:id modifica un registro; PUT se conserva como alias. DELETE /:id permite eliminar usuarios, carreras y áreas si sus asociaciones lo permiten. Los errores incluyen mensaje y campos para señalar el dato inválido. Los códigos de áreas y temáticas se asignan en el servidor.
 
-## HU-I2-21: catálogos institucionales
+Las pantallas se abren desde http://127.0.0.1:4000/pages/login.html para compartir la cookie del servidor. Una cuenta de base de datos de Atlas no es una cuenta de usuario de la aplicación.
 
-Carreras, áreas SEFIA y temáticas usan la conexión existente a sgc. Carreras conserva escuelaId como ObjectId y los cursos consumen carreraIds, areaSefiaId y tematicaId. Los formularios muestran el catálogo compartido y los datos persisten al recargar.
+## Cambio y recuperación de contraseña
 
-Rutas: GET/POST /api/carreras, /api/areas-sefia y /api/tematicas; GET/PATCH/PUT con /:id. HU-32 habilita DELETE /api/areas-sefia/:id: elimina un área libre con confirmación y rechaza con 409 las áreas asociadas a cursos. La baja se coordina mediante una transacción con las escrituras de Cursos. Las cuentas y las contraseñas conservan el formato y la sesión de la API del equipo.
+POST /api/auth/cambiar-contrasena recibe contrasenaActual y nuevaContrasena con la sesión activa. POST /api/auth/recuperar recibe correo. POST /api/auth/restablecer recibe correo, codigo y nuevaContrasena.
+
+El código vence en 10 minutos, tiene cinco intentos y se consume una vez. Un cambio de contraseña conserva la sesión actual; una recuperación invalida las sesiones anteriores mediante la versión de credenciales.
+
+Configure SMTP_HOST, SMTP_PORT, SMTP_SECURE, SMTP_USER, SMTP_PASS y MAIL_FROM en el entorno. No guarde credenciales en archivos del repositorio. El sistema informa si el correo no está configurado, sin simular el envío.
