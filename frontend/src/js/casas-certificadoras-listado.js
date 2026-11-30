@@ -7,7 +7,12 @@ document.addEventListener("DOMContentLoaded", function () {
   const mensajeListado = document.getElementById("mensaje-listado");
 
   const campoBusqueda = document.getElementById("buscar-casas-certificadoras");
-  const agregarEliminar = SGC.EliminacionCatalogo.preparar("casaCertificadora", cargarCasasCertificadoras, campoBusqueda);
+  const agregarEliminar = SGC.EliminacionCatalogo.preparar("casaCertificadora", cargarCasasCertificadoras, campoBusqueda, {
+    comprobar: false,
+    eliminar: ({ id }) => SGC.Api.pedir("casas-certificadoras/" + encodeURIComponent(id), "DELETE"),
+  });
+  let registros = null;
+  let cargaActual = 0;
 
   // Normalizar texto para realizar búsquedas.
   function normalizarTexto(texto) {
@@ -34,27 +39,25 @@ document.addEventListener("DOMContentLoaded", function () {
     tabla.hidden = true;
   }
 
-  // Cargar los registros almacenados.
-  function cargarCasasCertificadoras() {
-    limpiarListado();
-
-    let casasCertificadoras;
-
+  async function cargarCasasCertificadoras() {
+    const carga = ++cargaActual;
     try {
-      casasCertificadoras = SGC.CatalogosCurso.leer("casaCertificadora");
+      const resultado = await SGC.Api.pedir("casas-certificadoras");
+      if (carga !== cargaActual) return;
+      registros = resultado;
+      mostrarCasasCertificadoras();
     } catch (error) {
-      console.error("Error al cargar casas certificadoras:", error);
-
-      mostrarMensaje(
-        "No fue posible cargar las casas certificadoras.",
-        "error",
-      );
-
-      return;
+      if (carga !== cargaActual) return;
+      registros = null;
+      if (error.status === 401) return SGC.Sesion.salir();
+      mostrarMensaje(error.message || "No fue posible cargar las casas certificadoras.", "error");
     }
+  }
 
-    // Verificar si existen casas registradas.
-    if (casasCertificadoras.length === 0) {
+  function mostrarCasasCertificadoras() {
+    if (!registros) return;
+    limpiarListado();
+    if (registros.length === 0) {
       mostrarMensaje("No hay casas certificadoras registradas.");
       return;
     }
@@ -63,7 +66,7 @@ document.addEventListener("DOMContentLoaded", function () {
       ? normalizarTexto(campoBusqueda.value)
       : "";
 
-    const casasFiltradas = casasCertificadoras.filter(function (casa) {
+    const casasFiltradas = registros.filter(function (casa) {
       return normalizarTexto(casa.codigo).includes(busqueda) ||
         normalizarTexto(casa.nombre).includes(busqueda);
     });
@@ -94,8 +97,7 @@ document.addEventListener("DOMContentLoaded", function () {
       SGC.Idioma.texto(enlaceEditar, "Editar");
       enlaceEditar.className = "enlace-accion";
       enlaceEditar.href =
-        "casas-certificadoras-formulario.html?codigo=" +
-        encodeURIComponent(casa.codigo);
+        "casas-certificadoras-formulario.html?id=" + encodeURIComponent(casa.id);
       SGC.Idioma.atributo(enlaceEditar, "aria-label", "Editar casa certificadora " + casa.nombre);
 
       celdaAcciones.appendChild(enlaceEditar);
@@ -112,16 +114,9 @@ document.addEventListener("DOMContentLoaded", function () {
     tabla.hidden = false;
   }
 
-  // Actualizar resultados al escribir el código o el nombre.
-  if (campoBusqueda) {
-    campoBusqueda.addEventListener("input", cargarCasasCertificadoras);
-  }
-
-  window.addEventListener("pageshow", cargarCasasCertificadoras);
-  window.addEventListener("storage", evento => {
-    if (evento.key === null || SGC.CatalogosCurso.claves.casaCertificadora.includes(evento.key)) {
-      cargarCasasCertificadoras();
-    }
+  campoBusqueda.addEventListener("input", mostrarCasasCertificadoras);
+  window.addEventListener("pageshow", evento => {
+    if (evento.persisted) cargarCasasCertificadoras();
   });
 
   cargarCasasCertificadoras();
