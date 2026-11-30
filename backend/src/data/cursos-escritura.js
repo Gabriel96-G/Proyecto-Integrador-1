@@ -174,7 +174,53 @@ function asegurarIndiceCodigo(cursos) {
     });
 }
 
-async function guardarCurso(db, usuario, entrada, id) {
+async function validarEnvio(db, datos) {
+    const errores = {};
+    const estado = datos.estadoId && await db.collection('estadosCurso').findOne(
+        { _id: datos.estadoId }, { projection: { claveSistema: 1 } }
+    );
+    if (!estado || estado.claveSistema === 'inactivo') errores.estadoId = 'Seleccione un estado de curso válido.';
+    if (!datos.carreraIds.length) errores.carreraIds = 'Seleccione al menos una carrera.';
+    if (!['presencial', 'virtual', 'hibrida'].includes(datos.modalidad)) errores.modalidad = 'Seleccione una modalidad.';
+    if (!datos.descripcionCorta) errores.descripcionCorta = 'Ingrese la descripción corta.';
+    if (datos.ecommerce && !datos.periodoEcommerce) errores.periodoEcommerce = 'Ingrese el periodo de e-commerce.';
+    if (datos.pertenecePrograma && !datos.nombrePrograma) errores.nombrePrograma = 'Ingrese el nombre del programa.';
+    if (datos.casaCertificadoraId && !datos.nombreCertificacion) errores.nombreCertificacion = 'Ingrese el nombre de la certificación.';
+
+    if (Object.keys(errores).length) {
+        const error = new ErrorCurso(400, 'Complete los campos señalados para enviar el curso a revisión.');
+        error.errores = errores;
+        throw error;
+    }
+}
+
+async function registrarEnvio(db, anterior, curso, usuario, session) {
+    const { insertedId } = await db.collection('historialCursos').insertOne({
+        cursoId: curso._id,
+        usuarioId: usuario._id,
+        accion: 'enviado',
+        datosAntes: { estadoElaboracion: anterior.estadoElaboracion },
+        datosDespues: { estadoElaboracion: curso.estadoElaboracion },
+        creado: curso.actualizado
+    }, { session });
+    const destinatarios = await db.collection('usuarios')
+        .find({ rol: 'desarrollo', estado: 'activo' }, { session, projection: { _id: 1 } })
+        .toArray();
+    if (destinatarios.length) {
+        await db.collection('notificaciones').insertMany(destinatarios.map(({ _id }) => ({
+            destinatarioId: _id,
+            cursoId: curso._id,
+            historialId: insertedId,
+            evento: 'enviadoRevision',
+            mensaje: curso.codigo + ' está pendiente de revisión.',
+            leida: false,
+            creado: curso.actualizado,
+            actualizado: curso.actualizado
+        })), { session });
+    }
+}
+
+async function guardarCurso(db, usuario, entrada, id, { enviarRevision = false } = {}) {
     if (!esEditorCursos(usuario)) {
         throw new ErrorCurso(403, 'No tiene permiso para registrar o modificar cursos.');
     }
@@ -200,18 +246,28 @@ async function guardarCurso(db, usuario, entrada, id) {
     const datos = leerDatos({
         ...anterior,
         ...entrada,
-        estadoId: anterior ? entrada.estadoId || anterior.estadoId : null
+        estadoId: anterior ? (enviarRevision ? entrada.estadoId ?? anterior.estadoId : entrada.estadoId || anterior.estadoId) : null
     });
     if (usuario.rol === 'director' && !alcance.escuelaId.$in.some(id => id.equals(datos.escuelaId))) {
         throw new ErrorCurso(403, 'Solo puede guardar cursos de las escuelas a su cargo.', 'escuelaId');
     }
-    await validarCatalogos(db, datos, anterior);
-
     const faseAnterior = anterior?.estadoElaboracion;
+    if (enviarRevision && (!anterior || !['borrador', 'registrado'].includes(faseAnterior ?? 'registrado'))) {
+        throw new ErrorCurso(409, 'Solo puede enviar a revisión cursos en borrador o registrados.');
+    }
+    if (faseAnterior === 'pendienteRevision') {
+        throw new ErrorCurso(409, 'El curso está pendiente de revisión y no puede modificarse.');
+    }
+
+    if (enviarRevision) await validarEnvio(db, datos);
+    await validarCatalogos(db, datos, enviarRevision ? null : anterior);
+
     let fase = faseAnterior ?? 'registrado';
-    if (entrada.borrador !== undefined) {
-        if (entrada.borrador && ['pendienteRevision', 'aprobado'].includes(faseAnterior)) {
-            throw new ErrorCurso(409, 'Un curso enviado a revisión o aprobado no puede volver a borrador.');
+    if (enviarRevision) {
+        fase = 'pendienteRevision';
+    } else if (entrada.borrador !== undefined) {
+        if (entrada.borrador && faseAnterior === 'aprobado') {
+            throw new ErrorCurso(409, 'Un curso aprobado no puede volver a borrador.');
         }
         if (!faseAnterior || ['borrador', 'registrado'].includes(faseAnterior)) {
             fase = entrada.borrador ? 'borrador' : 'registrado';
@@ -256,10 +312,11 @@ async function guardarCurso(db, usuario, entrada, id) {
                 { ...opciones, returnDocument: 'after' }
             );
             if (!registro) throw new ErrorCurso(409, 'El curso cambió durante el guardado. Volvé a abrirlo e intentá de nuevo.');
+            if (enviarRevision) await registrarEnvio(db, anterior, registro, usuario, session);
             return registro;
         };
 
-        if (referenciasProtegidas.length) {
+        if (enviarRevision || referenciasProtegidas.length) {
             return await db.client.withSession(session => session.withTransaction(() => escribir(session)));
         }
         return await escribir();
