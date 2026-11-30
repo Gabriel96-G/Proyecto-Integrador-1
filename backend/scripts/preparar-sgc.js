@@ -1,7 +1,7 @@
 const argon2 = require('argon2');
 const { MongoClient } = require('mongodb');
 const { asegurarIndiceCodigo } = require('../src/data/cursos-escritura');
-const { asegurarIndicesMetodologias } = require('../src/controllers/metodologias.controller');
+const { asegurarIndicesCatalogo } = require('../src/controllers/catalogos-referenciados');
 
 const colecciones = [
     'usuarios', 'escuelas', 'carreras', 'estadosCurso', 'areasSEFIA', 'tematicas',
@@ -54,10 +54,13 @@ async function prepararCatalogos(db) {
         }, { upsert: true });
     }
 
-    await asegurarIndicesMetodologias(db.collection('metodologiasAprendizaje'));
+    await Promise.all(['metodologiasAprendizaje', 'casasCertificadoras'].map(
+        nombre => asegurarIndicesCatalogo(db.collection(nombre))
+    ));
 
     const cursos = db.collection('cursos');
     await cursos.createIndex({ metodologiaId: 1 });
+    await cursos.createIndex({ casaCertificadoraId: 1 });
     await asegurarIndiceCodigo(cursos);
     await Promise.all(['escuelaId', 'carreraIds', 'estadoId', 'creado'].map(campo => cursos.createIndex({ [campo]: 1 })));
 }
