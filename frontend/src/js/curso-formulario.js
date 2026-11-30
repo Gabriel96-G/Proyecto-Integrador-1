@@ -4,6 +4,7 @@
   const formulario = document.getElementById("curso-form");
   const guardar = document.getElementById("guardar");
   const botonBorrador = document.getElementById("guardar-borrador");
+  const botonEnviar = document.getElementById("enviar-revision");
   const aviso = document.getElementById("aviso");
   const panel = document.getElementById("panel-formulario");
   const parametros = new URLSearchParams(window.location.search);
@@ -213,10 +214,21 @@
   }
 
   function ajustarControles() {
-    guardar.disabled = !formularioListo || guardando;
+    const etapa = cursoActual?.estadoElaboracion;
+    const pendiente = etapa === "pendienteRevision";
+    guardar.disabled = !formularioListo || guardando || pendiente;
+    guardar.hidden = pendiente;
     botonBorrador.disabled = guardar.disabled;
-    botonBorrador.hidden = ["pendienteRevision", "aprobado"].includes(cursoActual?.estadoElaboracion);
-    campo("estado").disabled = !cursoActual;
+    botonBorrador.hidden = pendiente || etapa === "aprobado";
+    botonEnviar.disabled = guardar.disabled;
+    botonEnviar.hidden = !cursoActual || !["borrador", "registrado"].includes(etapa ?? "registrado");
+    campo("estado").disabled = !cursoActual || pendiente;
+    if (pendiente) {
+      formulario.querySelectorAll("input, select, textarea").forEach(control => { control.disabled = true; });
+    }
+    const estado = campo("estado-elaboracion");
+    estado.hidden = !cursoActual;
+    if (cursoActual) SGC.Idioma.texto(estado, SGC.CursosDatos.etapaTexto(etapa) ?? "Registrado");
   }
 
   async function iniciar() {
@@ -250,8 +262,8 @@
     panel.hidden = false;
   }
 
-  async function guardarFormulario(borrador) {
-    if (!formularioListo || guardando) return;
+  async function guardarFormulario(borrador, enviarRevision = false) {
+    if (guardar.disabled || (enviarRevision && botonEnviar.hidden)) return;
 
     const datos = obtenerDatos();
     const errores = SGC.CursosValidacion.validar(datos, [], escuelas, catalogosApi.carreras);
@@ -264,7 +276,7 @@
     ajustarControles();
     try {
       const modificando = Boolean(cursoActual);
-      cursoActual = await SGC.CursosDatos.guardarApi(datos, borrador);
+      cursoActual = await SGC.CursosDatos.guardarApi(datos, borrador, enviarRevision);
       const url = new URL(window.location.href);
       url.searchParams.set("id", cursoActual.id);
       window.history.replaceState(null, "", url);
@@ -276,18 +288,25 @@
       cargarCurso(cursoActual);
       actualizarTitulo();
       limpiarErrores();
-      const mensaje = borrador
-        ? "El curso se guardó como borrador correctamente."
-        : modificando
-          ? "Los cambios del curso se guardaron correctamente."
-          : "El curso se registró correctamente.";
+      const mensaje = enviarRevision
+        ? "El curso se envió a revisión correctamente."
+        : borrador
+          ? "El curso se guardó como borrador correctamente."
+          : modificando
+            ? "Los cambios del curso se guardaron correctamente."
+            : "El curso se registró correctamente.";
       mostrarAviso(mensaje);
     } catch (error) {
       if (error.status === 401) {
         SGC.Sesion.salir();
         return;
       }
-      if (error.campo) mostrarErrores({ [SGC.CursosDatos.campoFormulario(error.campo)]: error.message });
+      const erroresApi = error.errores ?? (error.campo ? { [error.campo]: error.message } : null);
+      if (erroresApi) {
+        mostrarErrores(Object.fromEntries(Object.entries(erroresApi).map(
+          ([campoApi, mensaje]) => [SGC.CursosDatos.campoFormulario(campoApi), mensaje],
+        )));
+      }
       mostrarAviso(error.message, "advertencia");
     } finally {
       guardando = false;
@@ -304,6 +323,7 @@
     guardarFormulario(false);
   });
   botonBorrador.addEventListener("click", () => guardarFormulario(true));
+  botonEnviar.addEventListener("click", () => guardarFormulario(false, true));
 
   document.addEventListener("DOMContentLoaded", () => {
     if (SGC.Sesion.comprobar()) iniciar();

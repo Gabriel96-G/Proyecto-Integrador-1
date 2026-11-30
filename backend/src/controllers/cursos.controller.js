@@ -1,6 +1,6 @@
 const { ObjectId } = require('mongodb');
 const { obtenerDb } = require('../db');
-const { alcanceCursos, escuelasDelDirector, esEditorCursos } = require('../data/cursos-acceso');
+const { alcanceCursos, escuelasDelDirector, esEditorCursos, esRevisorCursos } = require('../data/cursos-acceso');
 const { filtrosCursos } = require('../data/cursos-filtros');
 const { ErrorCurso, guardarCurso } = require('../data/cursos-escritura');
 
@@ -12,6 +12,12 @@ async function listar(req, res) {
     }
 
     const condiciones = [alcance, filtrosCursos(req.query)];
+    if (req.query.revision === 'pendientes') {
+        if (!esRevisorCursos(req.usuario)) {
+            return res.status(403).json({ mensaje: 'No tiene permiso para consultar la lista de revisión.' });
+        }
+        condiciones.push({ estadoElaboracion: 'pendienteRevision' });
+    }
     if (req.usuario.rol !== 'vicerrectoria') {
         const estadoInactivo = await db.collection('estadosCurso').findOne(
             { claveSistema: 'inactivo' },
@@ -105,14 +111,23 @@ async function catalogos(req, res) {
 }
 
 async function guardar(req, res) {
+    return escribir(req, res, false);
+}
+
+async function enviar(req, res) {
+    return escribir(req, res, true);
+}
+
+async function escribir(req, res, enviarRevision) {
     try {
         const db = await obtenerDb();
-        const curso = await guardarCurso(db, req.usuario, req.body, req.params.id);
-        res.status(req.method === 'POST' ? 201 : 200).json(curso);
+        const entrada = enviarRevision ? (req.body ?? {}) : req.body;
+        const curso = await guardarCurso(db, req.usuario, entrada, req.params.id, { enviarRevision });
+        res.status(req.method === 'POST' && !enviarRevision ? 201 : 200).json(curso);
     } catch (error) {
         if (!(error instanceof ErrorCurso)) throw error;
-        res.status(error.status).json({ mensaje: error.message, campo: error.campo });
+        res.status(error.status).json({ mensaje: error.message, campo: error.campo, errores: error.errores });
     }
 }
 
-module.exports = { listar, consultar, catalogos, guardar };
+module.exports = { listar, consultar, catalogos, guardar, enviar };
