@@ -45,7 +45,7 @@ try {
     );
 }
 
-formularioLogin.addEventListener("submit", function (evento) {
+formularioLogin.addEventListener("submit", async function (evento) {
     evento.preventDefault();
     sessionStorage.removeItem("usuarioActual");
 
@@ -86,14 +86,7 @@ formularioLogin.addEventListener("submit", function (evento) {
     }
 
     try {
-        // Usa los mismos usuarios que guarda el formulario de registro.
-        const usuarios = SGC.Datos.leer("usuarios");
-        const usuario = usuarios.find(function (registro) {
-            return String(registro.correo).trim().toLowerCase() === correo &&
-                registro.contrasena === contrasena &&
-                registro.id && SGC.Sesion.roles.includes(registro.rol) &&
-                (!registro.estado || registro.estado === "activo");
-        });
+        const usuario = await SGC.Api.pedir("sesion", "POST", { correo, contrasena });
 
         if (!usuario) {
             mostrarMensajeLogin("El correo o la contraseña no son correctos, o la cuenta no está habilitada.");
@@ -102,6 +95,7 @@ formularioLogin.addEventListener("submit", function (evento) {
 
         // Guarda los datos de la sesión sin copiar la contraseña.
         sessionStorage.setItem("usuarioActual", JSON.stringify({
+            origen: "api",
             id: usuario.id,
             nombre: usuario.nombre,
             correo: correo,

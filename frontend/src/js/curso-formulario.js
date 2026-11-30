@@ -10,18 +10,29 @@
   const idCurso = parametros.get("id");
 
   let cursoActual = null;
+  let catalogosApi = {};
+  let escuelas = [];
+  let formularioListo = false;
   let guardando = false;
 
   const campo = (id) => document.getElementById(id);
-
   const catalogos = {
-    estado: ["estadosCurso", "estadosCursos", "estados-curso"],
-    areaSefia: ["areasSEFIA"],
-    tematica: ["tematicas"],
-    ...SGC.CatalogosCurso.claves,
-    modalidad: ["modalidades"],
-    moneda: ["monedas"],
+    estado: "estadosCurso",
+    areaSefia: "areasSEFIA",
+    tematica: "tematicas",
+    metodologia: "metodologiasAprendizaje",
+    nivelComplejidad: "nivelesComplejidad",
+    casaCertificadora: "casasCertificadoras",
   };
+  const modalidades = [
+    { id: "presencial", nombre: "Presencial" },
+    { id: "virtual", nombre: "Virtual" },
+    { id: "hibrida", nombre: "Híbrida" },
+  ];
+  const monedas = [
+    { id: "CRC", nombre: "Colones (CRC)" },
+    { id: "USD", nombre: "Dólares (USD)" },
+  ];
 
   function mostrarAviso(mensaje, tipo = "confirmacion") {
     SGC.Idioma.texto(aviso, mensaje);
@@ -50,26 +61,6 @@
     elemento.dateTime = fecha.toISOString();
   }
 
-  function leerCatalogo(claves) {
-    for (const clave of claves) {
-      const texto = localStorage.getItem(clave);
-
-      if (texto === null) continue;
-
-      const registros = JSON.parse(texto);
-
-      if (!Array.isArray(registros)) {
-        throw new Error(`El catálogo ${clave} no tiene un formato válido.`);
-      }
-
-      return registros.filter(
-        (registro) => registro && typeof registro.nombre === "string",
-      );
-    }
-
-    return [];
-  }
-
   function cargarOpciones(id, registros) {
     const select = campo(id);
     const textoInicial = SGC.Idioma.original(select.options[0]);
@@ -87,33 +78,32 @@
       select.add(new Option(registro.nombre, String(referencia)));
     });
   }
-
-  function actualizarEscuelas() {
-    const select = campo("escuela");
-    const anterior = select.value;
-    cargarOpciones("escuela", SGC.CursosDatos.leerEscuelas());
-    select.value = anterior;
-    if (select.selectedIndex < 0) select.selectedIndex = 0;
-
-    const sinEscuelas = select.options.length <= 1;
-    guardar.disabled = botonBorrador.disabled = sinEscuelas || guardando;
-    const mensaje = "No hay escuelas registradas. Debe registrar una escuela antes de crear cursos.";
-    if (sinEscuelas) mostrarAviso(mensaje, "advertencia");
-    else if (SGC.Idioma.original(aviso) === mensaje) aviso.hidden = true;
+  function actualizarCarreras() {
+    const selector = campo("carreraIds");
+    const escuela = campo("escuela").value;
+    const seleccionadas = new Set(
+      Array.from(selector.selectedOptions, (opcion) => opcion.value),
+    );
+    selector.replaceChildren();
+    for (const carrera of catalogosApi.carreras ?? []) {
+      if (carrera.escuelaId === escuela) {
+        selector.add(new Option(carrera.nombre, carrera.id, false, seleccionadas.has(carrera.id)));
+      }
+    }
   }
 
   function cargarCatalogos() {
-    Object.entries(catalogos).forEach(([id, claves]) => {
-      cargarOpciones(id, leerCatalogo(claves));
-    });
-  }
-
-  function actualizarAreasSefia() {
-    const select = campo("areaSefia");
-    const anterior = select.value;
-    cargarOpciones("areaSefia", SGC.Datos.leer("sefia"));
-    select.value = anterior;
-    if (select.selectedIndex < 0) select.selectedIndex = 0;
+    const permitidas = new Set(catalogosApi.escuelasEditables);
+    escuelas = catalogosApi.escuelas.filter((escuela) => permitidas.has(escuela.id));
+    cargarOpciones("escuela", escuelas);
+    for (const [id, nombre] of Object.entries(catalogos)) {
+      cargarOpciones(id, catalogosApi[nombre]);
+    }
+    cargarOpciones("modalidad", modalidades);
+    cargarOpciones("moneda", monedas);
+    campo("estado").value =
+      catalogosApi.estadosCurso.find((estado) => estado.claveSistema === "enDesarrollo")?.id ?? "";
+    actualizarCarreras();
   }
 
   function calcularTotalHoras() {
@@ -193,9 +183,19 @@
   function cargarCurso(curso) {
     formulario.querySelectorAll("[name]").forEach((control) => {
       if (control.name in curso && "value" in control) {
-        control.value = curso[control.name] ?? "";
+        const valor = curso[control.name] ?? "";
+        if (control.tagName === "SELECT" && !control.multiple && valor &&
+            !Array.from(control.options).some((opcion) => opcion.value === String(valor))) {
+          control.add(new Option("Valor no disponible", String(valor)));
+        }
+        if (!control.multiple) control.value = valor;
       }
     });
+    actualizarCarreras();
+    const carrerasGuardadas = new Set((curso.carreraIds ?? []).map(String));
+    for (const opcion of campo("carreraIds").options) {
+      opcion.selected = carrerasGuardadas.has(opcion.value);
+    }
 
     mostrarFecha("fechaModificacion", curso.actualizado);
     mostrarFecha("fechaModificacionMetadata", curso.fechaModificacionMetadata);
@@ -206,227 +206,106 @@
 
   function obtenerDatos() {
     const datos = Object.fromEntries(new FormData(formulario).entries());
-
-    Object.keys(datos).forEach((clave) => {
-      datos[clave] = String(datos[clave]).trim();
-    });
-
-    if (cursoActual) {
-      datos.id = cursoActual.id;
-    }
-
-    const horasClase = Number(datos.horasClase || 0);
-    const horasExtraclase = Number(datos.horasExtraclase || 0);
-
-    datos.totalHoras = horasClase + horasExtraclase;
-    datos.cantidadCaracteres = datos.nombrePowerCampus.length;
-
-    if (!cursoActual || datos.metadata !== cursoActual.metadata) {
-      datos.fechaModificacionMetadata = new Date().toISOString();
-    } else {
-      datos.fechaModificacionMetadata =
-        cursoActual.fechaModificacionMetadata ?? null;
-    }
-
+    for (const clave of Object.keys(datos)) datos[clave] = String(datos[clave]).trim();
+    datos.carreraIds = Array.from(campo("carreraIds").selectedOptions, (opcion) => opcion.value);
+    if (cursoActual) datos.id = cursoActual.id;
     return datos;
   }
 
-  function iniciar() {
-    try {
-      // Comprueba que existe una sesión autorizada.
-      SGC.CursosDatos.leer();
+  function ajustarControles() {
+    guardar.disabled = !formularioListo || guardando;
+    botonBorrador.disabled = guardar.disabled;
+    botonBorrador.hidden = ["pendienteRevision", "aprobado"].includes(cursoActual?.estadoElaboracion);
+    campo("estado").disabled = !cursoActual;
+  }
 
-      actualizarEscuelas();
+  async function iniciar() {
+    ajustarControles();
+    try {
+      catalogosApi = await SGC.Api.pedir("cursos/catalogos");
       cargarCatalogos();
 
       if (idCurso !== null) {
-        cursoActual = SGC.CursosDatos.obtenerPorId(idCurso);
-
-        if (!cursoActual) {
-          throw new Error("No se encontró el curso solicitado.");
+        const registro = await SGC.Api.pedir("cursos/" + encodeURIComponent(idCurso));
+        if (!escuelas.some((escuela) => escuela.id === registro.escuelaId)) {
+          throw new Error("No tiene permiso para modificar este curso.");
         }
-
+        cursoActual = SGC.CursosDatos.desdeApi(registro);
         cargarCurso(cursoActual);
       }
 
+      formularioListo = escuelas.length > 0;
       actualizarTitulo();
-      panel.hidden = false;
-
-      window.addEventListener("storage", (evento) => {
-        if (evento.storageArea === localStorage &&
-            ["areasSEFIA", "sgc.aylin.sprint1.v1", null].includes(evento.key)) {
-          try { actualizarAreasSefia(); }
-          catch (error) {
-            guardar.disabled = botonBorrador.disabled = true;
-            mostrarAviso(error.message, "advertencia");
-          }
-        }
-        if (evento.storageArea === localStorage && (evento.key === "escuelas" || evento.key === null)) {
-          try { actualizarEscuelas(); }
-          catch (error) {
-            guardar.disabled = botonBorrador.disabled = true;
-            mostrarAviso(error.message, "advertencia");
-          }
-        }
-      });
-      window.addEventListener("pageshow", () => {
-        try { actualizarAreasSefia(); }
-        catch (error) {
-          guardar.disabled = botonBorrador.disabled = true;
-          mostrarAviso(error.message, "advertencia");
-        }
-      });
+      if (!formularioListo) {
+        mostrarAviso("No tiene escuelas disponibles en MongoDB para registrar cursos.", "advertencia");
+      }
     } catch (error) {
-      if (/sesión|permisos|iniciar sesión|inactivo/i.test(error.message)) {
-        window.location.replace("login.html");
+      if (error.status === 401) {
+        SGC.Sesion.salir();
         return;
       }
-
-      panel.hidden = false;
-      guardar.disabled = true;
       mostrarAviso(error.message, "advertencia");
     }
+    ajustarControles();
+    panel.hidden = false;
   }
 
-  campo("horasClase").addEventListener("input", calcularTotalHoras);
-  campo("horasExtraclase").addEventListener("input", calcularTotalHoras);
+  async function guardarFormulario(borrador) {
+    if (!formularioListo || guardando) return;
 
-  campo("nombrePowerCampus").addEventListener("input", contarCaracteres);
-
-  formulario.addEventListener("submit", async (evento) => {
-    evento.preventDefault();
-
-    if (guardando || guardar.disabled) return;
-
-    try {
-      const datos = obtenerDatos();
-
-      const errores = SGC.CursosValidacion.validar(
-        datos,
-        SGC.CursosDatos.leer(),
-        SGC.CursosDatos.leerEscuelas(),
-      );
-
-      if (!mostrarErrores(errores)) {
-        mostrarAviso(
-          "Revise los campos señalados antes de guardar.",
-          "advertencia",
-        );
-        return;
-      }
-
-      guardando = true;
-      guardar.disabled = true;
-
-      const modificando = Boolean(cursoActual);
-      const registro = await SGC.CursosDatos.guardar(datos);
-
-      cursoActual = registro;
-      actualizarTitulo();
-
-      mostrarFecha("fechaModificacion", registro.actualizado);
-
-      mostrarFecha(
-        "fechaModificacionMetadata",
-        registro.fechaModificacionMetadata,
-      );
-
-      limpiarErrores();
-
-      mostrarAviso(
-        modificando
-          ? "Los cambios del curso se guardaron correctamente."
-          : "El curso se registró correctamente.",
-      );
-    } catch (error) {
-      mostrarAviso(error.message, "advertencia");
-    } finally {
-      guardando = false;
-      guardar.disabled = false;
-    }
-  });
-
-  // HU-55 / CP-130: guardar un curso como borrador.
-  botonBorrador.addEventListener("click", async () => {
-    if (guardando || botonBorrador.disabled || guardar.disabled) {
+    const datos = obtenerDatos();
+    const errores = SGC.CursosValidacion.validar(datos, [], escuelas, catalogosApi.carreras);
+    if (!mostrarErrores(errores)) {
+      mostrarAviso("Revise los campos señalados antes de guardar.", "advertencia");
       return;
     }
 
+    guardando = true;
+    ajustarControles();
     try {
-      const datos = obtenerDatos();
-
-      const errores = SGC.CursosValidacion.validar(
-        datos,
-        SGC.CursosDatos.leer(),
-        SGC.CursosDatos.leerEscuelas(),
-      );
-
-      if (!mostrarErrores(errores)) {
-        mostrarAviso(
-          "Para guardar el borrador, complete correctamente los campos señalados.",
-          "advertencia",
-        );
-        return;
-      }
-
-      guardando = true;
-      guardar.disabled = true;
-      botonBorrador.disabled = true;
-
-      const registro = await SGC.CursosDatos.guardarBorrador(datos);
-
-      cursoActual = registro;
-
-      // Conserva el ID para continuar editando el mismo borrador.
+      const modificando = Boolean(cursoActual);
+      cursoActual = await SGC.CursosDatos.guardarApi(datos, borrador);
       const url = new URL(window.location.href);
-      url.searchParams.set("id", registro.id);
+      url.searchParams.set("id", cursoActual.id);
       window.history.replaceState(null, "", url);
 
+      if (!modificando && cursoActual.estado &&
+          !Array.from(campo("estado").options).some((opcion) => opcion.value === cursoActual.estado)) {
+        campo("estado").add(new Option("En desarrollo", cursoActual.estado));
+      }
+      cargarCurso(cursoActual);
       actualizarTitulo();
-
-      mostrarFecha("fechaModificacion", registro.actualizado);
-      mostrarFecha(
-        "fechaModificacionMetadata",
-        registro.fechaModificacionMetadata,
-      );
-
       limpiarErrores();
-
-      mostrarAviso(
-        "El curso se guardó como borrador correctamente.",
-        "confirmacion",
-      );
+      const mensaje = borrador
+        ? "El curso se guardó como borrador correctamente."
+        : modificando
+          ? "Los cambios del curso se guardaron correctamente."
+          : "El curso se registró correctamente.";
+      mostrarAviso(mensaje);
     } catch (error) {
+      if (error.status === 401) {
+        SGC.Sesion.salir();
+        return;
+      }
+      if (error.campo) mostrarErrores({ [SGC.CursosDatos.campoFormulario(error.campo)]: error.message });
       mostrarAviso(error.message, "advertencia");
     } finally {
       guardando = false;
-      guardar.disabled = false;
-      botonBorrador.disabled = false;
-    }
-  });
-
-  function actualizarCatalogosDeCurso(clave) {
-    if (panel.hidden) return;
-    try {
-      for (const [id, claves] of Object.entries(SGC.CatalogosCurso.claves)) {
-        if (clave !== null && !claves.includes(clave)) continue;
-        const select = campo(id);
-        const anterior = select.value;
-        cargarOpciones(id, SGC.CatalogosCurso.leer(id));
-        select.value = anterior;
-        if (select.selectedIndex < 0) select.selectedIndex = 0;
-      }
-    } catch (error) {
-      mostrarAviso(error.message, "advertencia");
+      ajustarControles();
     }
   }
 
-  window.addEventListener("storage", (evento) => {
-    if (evento.storageArea === localStorage) actualizarCatalogosDeCurso(evento.key);
+  campo("escuela").addEventListener("change", actualizarCarreras);
+  campo("horasClase").addEventListener("input", calcularTotalHoras);
+  campo("horasExtraclase").addEventListener("input", calcularTotalHoras);
+  campo("nombrePowerCampus").addEventListener("input", contarCaracteres);
+  formulario.addEventListener("submit", (evento) => {
+    evento.preventDefault();
+    guardarFormulario(false);
   });
-  window.addEventListener("pageshow", (evento) => {
-    if (evento.persisted) actualizarCatalogosDeCurso(null);
-  });
+  botonBorrador.addEventListener("click", () => guardarFormulario(true));
 
-  iniciar();
+  document.addEventListener("DOMContentLoaded", () => {
+    if (SGC.Sesion.comprobar()) iniciar();
+  });
 })();

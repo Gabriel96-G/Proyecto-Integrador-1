@@ -10,12 +10,21 @@
   const vacio = document.getElementById("vacio-cursos");
   const filtroArea = document.getElementById("filtro-area-sefia");
   const filtroTematica = document.getElementById("filtro-tematica");
+  const filtroCarrera = document.getElementById("filtro-carrera");
+  const filtroEscuela = document.getElementById("filtro-escuela");
+  const filtroEstado = document.getElementById("filtro-estado");
+  const filtroDesde = document.getElementById("filtro-desde");
+  const filtroHasta = document.getElementById("filtro-hasta");
   const catalogosFiltros = new Map();
+  let ultimaCarga = 0;
 
   function cargarFiltro(control, registros, textoTodas, textoNoDisponible) {
     const opciones = registros
-      .filter(registro => registro.id != null || registro.codigo != null)
-      .map(registro => [String(registro.id ?? registro.codigo), registro.nombre]);
+      .filter((registro) => registro.id != null || registro.codigo != null)
+      .map((registro) => [
+        String(registro.id ?? registro.codigo),
+        registro.nombre,
+      ]);
     const firma = JSON.stringify(opciones);
     if (catalogosFiltros.get(control) === firma) return;
 
@@ -26,7 +35,10 @@
     opciones.forEach(([referencia, nombre]) => {
       control.add(new Option(nombre, referencia));
     });
-    if (seleccion && !opciones.some(([referencia]) => referencia === seleccion)) {
+    if (
+      seleccion &&
+      !opciones.some(([referencia]) => referencia === seleccion)
+    ) {
       const noDisponible = new Option("", seleccion);
       SGC.Idioma.texto(noDisponible, textoNoDisponible);
       control.add(noDisponible);
@@ -69,7 +81,8 @@
   // Muestra el nombre del estado aunque cambie su código en el catálogo.
   function nombreEstado(referencia, estados) {
     const estado = estados.find(
-      (registro) => String(registro.id || registro.codigo) === String(referencia),
+      (registro) =>
+        String(registro.id || registro.codigo) === String(referencia),
     );
 
     return estado ? estado.nombre : referencia || "Sin definir";
@@ -98,13 +111,21 @@
     return enlace;
   }
 
-  function mostrarCursos(cursos, escuelas, estados, total) {
+  function mostrarCursos(cursos, escuelas, estados, hayFiltros, escuelasEditables) {
     tabla.replaceChildren();
-    SGC.Idioma.texto(document.getElementById("contador-cursos"), `${cursos.length} ${cursos.length === 1 ? "registro" : "registros"}`);
+    SGC.Idioma.texto(
+      document.getElementById("contador-cursos"),
+      `${cursos.length} ${cursos.length === 1 ? "registro" : "registros"}`,
+    );
 
     listado.hidden = cursos.length === 0;
     vacio.hidden = cursos.length > 0;
-    SGC.Idioma.texto(vacio, total ? "No se encontraron coincidencias." : "No hay cursos registrados todavía.");
+    SGC.Idioma.texto(
+      vacio,
+      hayFiltros
+        ? "No se encontraron coincidencias."
+        : "No hay cursos registrados todavía.",
+    );
 
     cursos.forEach((curso) => {
       const fila = document.createElement("tr");
@@ -114,46 +135,56 @@
 
       const nombre = crearCelda(fila, curso.nombre);
       nombre.className = "tabla__nombre";
-      if (curso.estadoElaboracion === 'borrador') {
-        nombre.append(document.createTextNode(' ('));
-        const borrador = document.createElement('span');
-        SGC.Idioma.texto(borrador, 'Borrador');
-        nombre.append(borrador, document.createTextNode(')'));
+      if (curso.estadoElaboracion === "borrador") {
+        nombre.append(document.createTextNode(" ("));
+        const borrador = document.createElement("span");
+        SGC.Idioma.texto(borrador, "Borrador");
+        nombre.append(borrador, document.createTextNode(")"));
       }
 
       const escuela = crearCelda(fila, nombreEscuela(curso.escuela, escuelas));
-      if (!escuelas.some(e => String(e.id || e.codigo) === String(curso.escuela))) {
-        SGC.Idioma.texto(escuela, 'Escuela no disponible');
+      if (
+        !escuelas.some(
+          (e) => String(e.id || e.codigo) === String(curso.escuela),
+        )
+      ) {
+        SGC.Idioma.texto(escuela, "Escuela no disponible");
       }
 
       const estado = crearCelda(fila, nombreEstado(curso.estado, estados));
-      if (!curso.estado) SGC.Idioma.texto(estado, 'Sin definir');
+      if (!curso.estado) SGC.Idioma.texto(estado, "Sin definir");
 
-      const fecha = crearCelda(fila, '');
-      if (!curso.actualizado || Number.isNaN(new Date(curso.actualizado).getTime())) {
+      const fecha = crearCelda(fila, "");
+      if (
+        !curso.actualizado ||
+        Number.isNaN(new Date(curso.actualizado).getTime())
+      ) {
         SGC.Idioma.texto(fecha, mostrarFecha(curso.actualizado));
-      } else SGC.Idioma.fecha(fecha, curso.actualizado, { dateStyle: 'short', timeStyle: 'short' });
+      } else
+        SGC.Idioma.fecha(fecha, curso.actualizado, {
+          dateStyle: "short",
+          timeStyle: "short",
+        });
 
       const acciones = crearCelda(fila);
       const id = encodeURIComponent(curso.id);
 
       const consultar = crearEnlace("Consultar", `curso-detalle.html?id=${id}`);
 
-      const editar = crearEnlace(
-        "Editar",
-        `curso-formulario.html?id=${id}`,
-      );
+      const editar = crearEnlace("Editar", `curso-formulario.html?id=${id}`);
 
       const enlaces = document.createElement("div");
       enlaces.className = "tabla__acciones";
-      enlaces.append(consultar, editar);
+      enlaces.append(consultar);
+      if (escuelasEditables.has(curso.escuela)) enlaces.append(editar);
       acciones.append(enlaces);
 
       tabla.appendChild(fila);
     });
   }
 
-  function iniciar() {
+  async function iniciar() {
+    const carga = ++ultimaCarga;
     tabla.replaceChildren();
     listado.hidden = true;
     vacio.hidden = true;
@@ -168,24 +199,72 @@
         return;
       }
 
-      const cursos = SGC.CursosDatos.leer();
-      const escuelas = SGC.CursosDatos.leerEscuelas();
-      const estados = SGC.Datos.leer("estadosCurso");
-      cargarFiltro(filtroArea, SGC.Datos.leer("sefia"), "Todas las áreas", "Área no disponible");
-      cargarFiltro(filtroTematica, SGC.Datos.leer("tematicas"), "Todas las temáticas", "Temática no disponible");
+      const parametros = new URLSearchParams({
+        escuelaId: filtroEscuela.value,
+        carreraId: filtroCarrera.value,
+        estadoId: filtroEstado.value,
+        areaSefiaId: filtroArea.value,
+        tematicaId: filtroTematica.value,
+        desde: filtroDesde.value,
+        hasta: filtroHasta.value,
+      });
+      const [registros, catalogos] = await Promise.all([
+        SGC.Api.pedir("cursos?" + parametros),
+        SGC.Api.pedir("cursos/catalogos"),
+      ]);
+      if (carga !== ultimaCarga) return;
+      const cursos = registros.map(SGC.CursosDatos.desdeApi);
+      const escuelas = catalogos.escuelas;
+      const estados = catalogos.estadosCurso;
+      cargarFiltro(
+        filtroEstado,
+        estados,
+        "Todos los estados",
+        "Estado no disponible",
+      );
+      cargarFiltro(
+        filtroEscuela,
+        escuelas,
+        "Todas las escuelas",
+        "Escuela no disponible",
+      );
+      cargarFiltro(
+        filtroArea,
+        catalogos.areasSEFIA,
+        "Todas las áreas",
+        "Área no disponible",
+      );
+      cargarFiltro(
+        filtroTematica,
+        catalogos.tematicas,
+        "Todas las temáticas",
+        "Temática no disponible",
+      );
 
+      const carreras = catalogos.carreras;
+      cargarFiltro(
+        filtroCarrera,
+        carreras,
+        "Todas las carreras",
+        "Carrera no disponible",
+      );
       const criterio = SGC.Datos.normalizar(buscar.value);
-      const visibles = cursos.filter(curso =>
-        (SGC.Datos.normalizar(curso.codigo).includes(criterio) ||
-          SGC.Datos.normalizar(curso.nombre).includes(criterio)) &&
-        (!filtroArea.value || String(curso.areaSefia ?? "") === filtroArea.value) &&
-        (!filtroTematica.value || String(curso.tematica ?? "") === filtroTematica.value));
-      mostrarCursos(visibles, escuelas, estados, cursos.length);
-      document.getElementById("nuevo-curso").hidden = false;
+      const visibles = cursos.filter(
+        (curso) =>
+          SGC.Datos.normalizar(curso.codigo).includes(criterio) ||
+          SGC.Datos.normalizar(curso.nombre).includes(criterio),
+      );
+      const hayFiltros =
+        Boolean(criterio) || Array.from(parametros.values()).some(Boolean);
+      const escuelasEditables = new Set(catalogos.escuelasEditables);
+      mostrarCursos(visibles, escuelas, estados, hayFiltros, escuelasEditables);
+
+      document.getElementById("nuevo-curso").hidden = sesion.rol === "vicerrectoria";
 
       panel.hidden = false;
     } catch (error) {
-      if (/sesión|permisos|iniciar sesión|inactivo/i.test(error.message)) {
+      if (carga !== ultimaCarga) return;
+      if (error.status === 401) {
         window.location.replace("login.html");
         return;
       }
@@ -202,6 +281,11 @@
   buscar.addEventListener("input", iniciar);
   filtroArea.addEventListener("change", iniciar);
   filtroTematica.addEventListener("change", iniciar);
+  filtroCarrera.addEventListener("change", iniciar);
+  filtroEscuela.addEventListener("change", iniciar);
+  filtroEstado.addEventListener("change", iniciar);
+  filtroDesde.addEventListener("change", iniciar);
+  filtroHasta.addEventListener("change", iniciar);
   window.addEventListener("pageshow", iniciar);
   window.addEventListener("storage", iniciar);
   iniciar();

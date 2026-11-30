@@ -192,7 +192,45 @@ SGC.CursosDatos = (() => {
     return guardar(entrada, true);
   }
 
+  const referenciasApi = {
+    escuela: "escuelaId",
+    estado: "estadoId",
+    areaSefia: "areaSefiaId",
+    tematica: "tematicaId",
+    metodologia: "metodologiaId",
+    nivelComplejidad: "nivelComplejidadId",
+    casaCertificadora: "casaCertificadoraId",
+  };
+
+  function desdeApi(registro) {
+    const curso = { ...registro, id: registro._id };
+    for (const [campo, referencia] of Object.entries(referenciasApi)) {
+      curso[campo] = registro[referencia];
+    }
+    for (const campo of ["ecommerce", "pertenecePrograma"]) {
+      if (typeof curso[campo] === "boolean") curso[campo] = curso[campo] ? "si" : "no";
+    }
+    return curso;
+  }
+
+  function campoFormulario(campoApi) {
+    return Object.keys(referenciasApi).find(campo => referenciasApi[campo] === campoApi) ?? campoApi;
+  }
+
+  async function guardarApi(entrada, borrador) {
+    const { id, ...datos } = entrada;
+    for (const [campo, referencia] of Object.entries(referenciasApi)) {
+      datos[referencia] = datos[campo];
+      delete datos[campo];
+    }
+    const ruta = id ? "cursos/" + encodeURIComponent(id) : "cursos";
+    return desdeApi(await SGC.Api.pedir(ruta, id ? "PATCH" : "POST", { ...datos, borrador }));
+  }
+
   return {
+    desdeApi,
+    campoFormulario,
+    guardarApi,
     leer,
     leerEscuelas,
     obtenerPorId,

@@ -1,0 +1,257 @@
+const { ObjectId } = require('mongodb');
+const { esEditorCursos, alcanceEdicionCursos } = require('./cursos-acceso');
+
+const referencias = {
+    estadoId: 'estadosCurso',
+    areaSefiaId: 'areasSEFIA',
+    tematicaId: 'tematicas',
+    metodologiaId: 'metodologiasAprendizaje',
+    nivelComplejidadId: 'nivelesComplejidad',
+    casaCertificadoraId: 'casasCertificadoras'
+};
+
+const textos = {
+    nombrePowerCampus: 40,
+    descripcionCorta: 250,
+    metadescripcion: 155,
+    descripcionLarga: null,
+    competencia: null,
+    capacidadesEspecificas: null,
+    requisitosIndispensables: null,
+    requisitosDeseables: null,
+    perfilIngreso: null,
+    perfilSalida: null,
+    palabrasClave: null,
+    modalidad: null,
+    periodoEcommerce: null,
+    nombrePrograma: null,
+    moneda: null,
+    nombreCertificacion: null,
+    metadata: null
+};
+
+class ErrorCurso extends Error {
+    constructor(status, mensaje, campo) {
+        super(mensaje);
+        this.status = status;
+        this.campo = campo;
+    }
+}
+
+function invalido(campo, mensaje) {
+    return new ErrorCurso(400, mensaje, campo);
+}
+
+function identificador(valor, campo) {
+    if (valor == null || valor === '') return null;
+    if (valor instanceof ObjectId) return valor;
+    if (typeof valor !== 'string' || !ObjectId.isValid(valor)) {
+        throw invalido(campo, 'Seleccione un identificador válido.');
+    }
+    return new ObjectId(valor);
+}
+
+function texto(valor, campo, limite = null) {
+    if (valor == null) return '';
+    if (typeof valor !== 'string') throw invalido(campo, 'Ingrese un texto válido.');
+    const limpio = valor.trim();
+    if (limite !== null && limpio.length > limite) {
+        throw invalido(campo, 'Este campo admite un máximo de ' + limite + ' caracteres.');
+    }
+    return limpio;
+}
+
+function numero(valor, campo) {
+    if (valor == null || valor === '') return null;
+    if ((typeof valor !== 'number' && typeof valor !== 'string') ||
+        (typeof valor === 'string' && !valor.trim()) ||
+        !Number.isFinite(Number(valor)) || Number(valor) < 0) {
+        throw invalido(campo, 'Ingrese un número válido mayor o igual a cero.');
+    }
+    return Number(valor);
+}
+
+function indicador(valor, campo) {
+    if (valor == null || valor === '') return null;
+    if (valor === true || valor === 'si') return true;
+    if (valor === false || valor === 'no') return false;
+    throw invalido(campo, 'Seleccione Sí o No.');
+}
+
+function leerDatos(entrada) {
+    const escuelaId = identificador(entrada.escuelaId, 'escuelaId');
+    const codigo = texto(entrada.codigo, 'codigo');
+    const nombre = texto(entrada.nombre, 'nombre');
+    if (!escuelaId) throw invalido('escuelaId', 'Seleccione una escuela.');
+    if (!codigo) throw invalido('codigo', 'Ingrese el código del curso.');
+    if (!nombre) throw invalido('nombre', 'Ingrese el nombre del curso.');
+
+    const carreras = entrada.carreraIds ?? [];
+    if (!Array.isArray(carreras)) throw invalido('carreraIds', 'Seleccione carreras válidas.');
+    const carreraIds = carreras.map(valor => identificador(valor, 'carreraIds'));
+    if (carreraIds.includes(null)) throw invalido('carreraIds', 'Seleccione carreras válidas.');
+
+    const datos = { escuelaId, codigo, nombre, carreraIds };
+    for (const campo of Object.keys(referencias)) {
+        datos[campo] = identificador(entrada[campo], campo);
+    }
+    for (const [campo, limite] of Object.entries(textos)) {
+        datos[campo] = texto(entrada[campo], campo, limite);
+    }
+    for (const campo of ['creditos', 'horasClase', 'horasExtraclase']) {
+        datos[campo] = numero(entrada[campo], campo);
+    }
+    for (const campo of ['ecommerce', 'pertenecePrograma']) {
+        datos[campo] = indicador(entrada[campo], campo);
+    }
+    datos.totalHoras = (datos.horasClase ?? 0) + (datos.horasExtraclase ?? 0);
+    if (!Number.isFinite(datos.totalHoras)) {
+        throw invalido('horasClase', 'La suma de horas debe ser un número válido.');
+    }
+    datos.cantidadCaracteres = datos.nombrePowerCampus.length;
+    return datos;
+}
+
+async function validarCatalogos(db, datos, anterior) {
+    const escuela = await db.collection('escuelas').findOne(
+        { _id: datos.escuelaId }, { projection: { _id: 1 } }
+    );
+    if (!escuela) throw invalido('escuelaId', 'Seleccione una escuela registrada.');
+
+    if (datos.carreraIds.length) {
+        const ids = new Set(datos.carreraIds.map(String));
+        const encontradas = await db.collection('carreras').countDocuments({
+            _id: { $in: datos.carreraIds }, escuelaId: datos.escuelaId
+        });
+        if (encontradas !== ids.size) {
+            throw invalido('carreraIds', 'Seleccione únicamente carreras de la escuela elegida.');
+        }
+        datos.carreraIds = [...ids].map(id => new ObjectId(id));
+    }
+
+    await Promise.all(Object.entries(referencias).map(async ([campo, coleccion]) => {
+        const valor = datos[campo];
+        if (!valor || valor.equals(anterior?.[campo])) return;
+        const existe = await db.collection(coleccion).findOne({ _id: valor }, { projection: { _id: 1 } });
+        if (!existe) throw invalido(campo, 'La opción seleccionada ya no está disponible.');
+    }));
+}
+
+async function estadoInicial(db, ahora) {
+    const estados = db.collection('estadosCurso');
+    const filtro = { claveSistema: 'enDesarrollo' };
+    const existente = await estados.findOne(filtro, { projection: { _id: 1 } });
+    if (existente) return existente._id;
+
+    await estados.createIndex({ claveSistema: 1 }, {
+        unique: true, partialFilterExpression: { claveSistema: { $type: 'string' } }
+    });
+    try {
+        const estado = await estados.findOneAndUpdate(filtro, {
+            $setOnInsert: {
+                codigo: 'DES',
+                nombre: 'En desarrollo',
+                nombreNormalizado: 'en desarrollo',
+                creado: ahora,
+                actualizado: ahora
+            }
+        }, { upsert: true, returnDocument: 'after', projection: { _id: 1 } });
+        return estado._id;
+    } catch (error) {
+        if (error.code !== 11000) throw error;
+        const estado = await estados.findOne(filtro, { projection: { _id: 1 } });
+        if (!estado) throw error;
+        return estado._id;
+    }
+}
+
+function asegurarIndiceCodigo(cursos) {
+    return cursos.createIndex({ codigo: 1 }, {
+        name: 'codigo_curso_unico',
+        unique: true,
+        collation: { locale: 'es', strength: 1 },
+        partialFilterExpression: { codigo: { $type: 'string' } }
+    });
+}
+
+async function guardarCurso(db, usuario, entrada, id) {
+    if (!esEditorCursos(usuario)) {
+        throw new ErrorCurso(403, 'No tiene permiso para registrar o modificar cursos.');
+    }
+    if (!entrada || Array.isArray(entrada) || typeof entrada !== 'object') {
+        throw new ErrorCurso(400, 'Envíe los datos del curso.');
+    }
+    if (entrada.borrador !== undefined && typeof entrada.borrador !== 'boolean') {
+        throw invalido('borrador', 'Indique si desea guardar como borrador.');
+    }
+
+    const alcance = await alcanceEdicionCursos(db, usuario);
+    const cursos = db.collection('cursos');
+    let anterior = null;
+    if (id !== undefined) {
+        const _id = identificador(id, 'id');
+        if (!_id) throw invalido('id', 'El identificador del curso no es válido.');
+        anterior = await cursos.findOne({ _id });
+        if (!anterior) throw new ErrorCurso(404, 'El curso no existe.');
+        const editable = await cursos.findOne({ $and: [{ _id }, alcance] }, { projection: { _id: 1 } });
+        if (!editable) throw new ErrorCurso(403, 'No tiene permiso para modificar este curso.');
+    }
+
+    const datos = leerDatos({
+        ...anterior,
+        ...entrada,
+        estadoId: anterior ? entrada.estadoId || anterior.estadoId : null
+    });
+    if (usuario.rol === 'director' && !alcance.escuelaId.$in.some(id => id.equals(datos.escuelaId))) {
+        throw new ErrorCurso(403, 'Solo puede guardar cursos de las escuelas a su cargo.', 'escuelaId');
+    }
+    await validarCatalogos(db, datos, anterior);
+
+    const faseAnterior = anterior?.estadoElaboracion;
+    let fase = faseAnterior ?? 'registrado';
+    if (entrada.borrador !== undefined) {
+        if (entrada.borrador && ['pendienteRevision', 'aprobado'].includes(faseAnterior)) {
+            throw new ErrorCurso(409, 'Un curso enviado a revisión o aprobado no puede volver a borrador.');
+        }
+        if (!faseAnterior || ['borrador', 'registrado'].includes(faseAnterior)) {
+            fase = entrada.borrador ? 'borrador' : 'registrado';
+        }
+    }
+
+    const ultimaModificacion = anterior?.actualizado instanceof Date ? anterior.actualizado.getTime() : 0;
+    const ahora = new Date(Math.max(Date.now(), ultimaModificacion + 1));
+    datos.actualizado = ahora;
+    datos.estadoElaboracion = fase;
+    if (!datos.estadoId) datos.estadoId = await estadoInicial(db, ahora);
+    if (datos.metadata !== (anterior?.metadata ?? '')) datos.fechaModificacionMetadata = ahora;
+
+    try {
+        await asegurarIndiceCodigo(cursos);
+        if (!anterior) {
+            const registro = {
+                ...datos,
+                propietarioId: usuario._id,
+                creado: ahora
+            };
+            const { insertedId } = await cursos.insertOne(registro);
+            return { ...registro, _id: insertedId };
+        }
+
+        const actualizado = Object.hasOwn(anterior, 'actualizado')
+            ? anterior.actualizado : { $exists: false };
+        const registro = await cursos.findOneAndUpdate(
+            { $and: [{ _id: anterior._id, actualizado }, alcance] },
+            { $set: datos },
+            { returnDocument: 'after' }
+        );
+        if (!registro) throw new ErrorCurso(409, 'El curso cambió durante el guardado. Volvé a abrirlo e intentá de nuevo.');
+        return registro;
+    } catch (error) {
+        if (error.code === 11000) {
+            throw new ErrorCurso(409, 'Este código de curso ya está registrado.', 'codigo');
+        }
+        throw error;
+    }
+}
+
+module.exports = { ErrorCurso, asegurarIndiceCodigo, guardarCurso };

@@ -1,8 +1,8 @@
-﻿// Cliente compartido por las pantallas. La dirección puede cambiarse antes de cargar este archivo.
+// Cliente compartido por las pantallas. La dirección puede cambiarse antes de cargar este archivo.
 window.SGC = window.SGC || {};
 
 SGC.Api = (() => {
-    const base = window.SGC_API_URL || "http://127.0.0.1:4000/api";
+    const base = window.SGC_API_URL || "/api";
 
     async function pedir(ruta, metodo = "GET", datos) {
         const opciones = {
@@ -43,6 +43,7 @@ SGC.Api = (() => {
                 "Error HTTP " + respuesta.status
             );
             error.status = respuesta.status;
+            error.campo = resultado?.campo;
             throw error;
         }
 

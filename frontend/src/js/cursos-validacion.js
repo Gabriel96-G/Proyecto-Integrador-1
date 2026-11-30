@@ -10,7 +10,7 @@ SGC.CursosValidacion = (() => {
             .toLowerCase();
     }
 
-    function validar(entrada, registros, escuelas) {
+    function validar(entrada, registros, escuelas, carreras) {
         const errores = {};
 
         // Validar la escuela asociada.
@@ -21,7 +21,17 @@ SGC.CursosValidacion = (() => {
         )) {
             errores.escuela = 'Seleccione una escuela registrada.';
         }
+        const carreraIds = entrada.carreraIds ?? [];
+        const carrerasDeLaEscuela = carreraIds.length
+            ? (carreras ?? SGC.Datos.leer('carreras')).filter(carrera =>
+                String(carrera.escuelaId ?? carrera.escuela) === String(entrada.escuela))
+            : [];
 
+        if (!Array.isArray(carreraIds) || carreraIds.some(id =>
+            !carrerasDeLaEscuela.some(carrera =>
+                String(carrera.id ?? carrera.codigo) === String(id)))) {
+            errores.carreraIds = 'Seleccione únicamente carreras de la escuela elegida.';
+        }
         // Validar el código del curso.
         if (!String(entrada.codigo ?? '').trim()) {
             errores.codigo = 'Ingrese el código del curso.';
