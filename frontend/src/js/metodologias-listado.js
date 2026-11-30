@@ -9,10 +9,12 @@ document.addEventListener("DOMContentLoaded", function () {
   const cuerpoTabla = document.getElementById("cuerpo-tabla-metodologias");
   const mensajeListado = document.getElementById("mensaje-listado");
   const campoBusqueda = document.getElementById("buscar-metodologias");
-  const agregarEliminar = SGC.EliminacionCatalogo.preparar("metodologia", cargarMetodologias, campoBusqueda);
-
-  // Misma clave utilizada en HU-38.
-  const CLAVE_ALMACENAMIENTO = "metodologiasAprendizaje";
+  const agregarEliminar = SGC.EliminacionCatalogo.preparar("metodologia", cargarMetodologias, campoBusqueda, {
+    comprobar: false,
+    eliminar: ({ id }) => SGC.Api.pedir("metodologias/" + encodeURIComponent(id), "DELETE"),
+  });
+  let cargaActual = 0;
+  let registros = null;
 
   function mostrarMensaje(texto, error = false) {
     tabla.hidden = true;
@@ -35,20 +37,26 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   }
 
-  // HU-39: Recuperar y mostrar las metodologías registradas.
-  function cargarMetodologias() {
-    cuerpoTabla.innerHTML = "";
-
+  async function cargarMetodologias() {
+    const carga = ++cargaActual;
     try {
-      const metodologias = JSON.parse(
-        localStorage.getItem(CLAVE_ALMACENAMIENTO) || "[]",
-      );
+      const resultado = await SGC.Api.pedir("metodologias");
+      if (carga !== cargaActual) return;
+      registros = resultado;
+      mostrarListado();
+    } catch (error) {
+      if (carga !== cargaActual) return;
+      registros = null;
+      if (error.status === 401) return SGC.Sesion.salir();
+      mostrarMensaje(error.message, true);
+    }
+  }
 
-      if (!Array.isArray(metodologias)) {
-        throw new Error("Los datos almacenados no son válidos.");
-      }
-
-      // CP-092: Mostrar mensaje cuando no existen registros.
+  function mostrarListado() {
+    if (!registros) return;
+    cuerpoTabla.replaceChildren();
+    const metodologias = registros;
+    // CP-092: Mostrar mensaje cuando no existen registros.
       if (metodologias.length === 0) {
         mostrarMensaje("No existen metodologías de aprendizaje registradas.");
 
@@ -91,8 +99,7 @@ document.addEventListener("DOMContentLoaded", function () {
         enlaceEditar.className = "enlace-accion";
 
         enlaceEditar.href =
-          "metodologias-formulario.html?codigo=" +
-          encodeURIComponent(String(metodologia.codigo));
+          "metodologias-formulario.html?id=" + encodeURIComponent(metodologia.id);
 
         SGC.Idioma.atributo(enlaceEditar, 'aria-label', "Editar metodología " + metodologia.nombre);
 
@@ -106,20 +113,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
         cuerpoTabla.appendChild(fila);
       });
-    } catch (error) {
-      console.error("Error al cargar metodologías:", error);
-
-      mostrarMensaje("No fue posible cargar el listado de metodologías.", true);
-    }
   }
 
-  // HU-40: Actualizar el listado mientras el usuario escribe.
-  campoBusqueda.addEventListener("input", cargarMetodologias);
+  campoBusqueda.addEventListener("input", mostrarListado);
   window.addEventListener("pageshow", cargarMetodologias);
-  window.addEventListener("storage", evento => {
-    if (evento.key === CLAVE_ALMACENAMIENTO || evento.key === null) cargarMetodologias();
-  });
-
-  // HU-39: Mostrar los registros al cargar la página.
-  cargarMetodologias();
 });

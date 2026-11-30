@@ -294,6 +294,10 @@ SGC.Traducciones = {
     useComoMaximo40Caracteres: ["Use como máximo 40 caracteres.","Use no more than 40 characters."],
 
     // Casas certificadoras
+    bloqueoBajaCasaCertificadora: ["No se puede eliminar la casa certificadora porque está asociada a uno o más cursos.", "The certification body cannot be deleted because it is associated with one or more courses."],
+    casaCertificadoraNoExiste: ["La casa certificadora seleccionada no existe.", "The selected certification body does not exist."],
+    casaCertificadoraIdNoValido: ["El identificador de la casa certificadora no es válido.", "The certification body ID is invalid."],
+    administracionGestionaCasasCertificadoras: ["Solo Administración puede gestionar casas certificadoras.", "Only administrators can manage certification bodies."],
     buscarCodigoCasa: ["Ingrese el código de la casa certificadora...", "Enter the certification body code..."],
     casaSinCoincidencias: ["No se encontraron casas certificadoras con los criterios de búsqueda.", "No certification bodies match the search criteria."],
     casaGuardada: ["La casa certificadora se guardó con éxito.", "The certification body was saved successfully."],
@@ -365,6 +369,7 @@ SGC.Traducciones = {
     aunSinRegistrar: ["Aún sin registrar","Not yet recorded"],
     ultimaModificacionDeMetadata: ["Última modificación de metadata:","Metadata last updated:"],
     guardarCurso: ["Guardar curso","Save course"],
+    metodologiaVinculadaImpideEliminar: ["No se puede eliminar la metodología porque está asociada a uno o más cursos.","The methodology cannot be deleted because it is associated with one or more courses."],
     guardarComoBorrador: ["Guardar como borrador","Save as draft"],
     modificarCursoSgc: ["Modificar curso | SGC","Edit course | SGC"],
     cursosModificacion: ["Cursos / Modificación","Courses / Edit"],
