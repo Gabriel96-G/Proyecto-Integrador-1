@@ -232,7 +232,10 @@ async function guardarCurso(db, usuario, entrada, id) {
             const asociaciones = [
                 ['metodologiaId', 'metodologiasAprendizaje', datos.metodologiaId],
                 ['casaCertificadoraId', 'casasCertificadoras', datos.casaCertificadoraId],
+                ['areaSefiaId', 'areasSEFIA', datos.areaSefiaId],
+                ['tematicaId', 'tematicas', datos.tematicaId],
                 ['propietarioId', 'usuarios', anterior?.propietarioId ?? usuario._id],
+                ...datos.carreraIds.map(id => ['carreraIds', 'carreras', id])
             ];
             for (const [campo, coleccion, _id] of asociaciones) {
                 if (!_id) continue;

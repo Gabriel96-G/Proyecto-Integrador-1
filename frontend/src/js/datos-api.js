@@ -1,7 +1,8 @@
 // Las colecciones migradas se consultan en la API. La caché solo dura esta página.
 (() => {
     const anteriores = SGC.Datos;
-    const recursos = { usuarios: 'usuarios' };
+    const recursos = { usuarios: 'usuarios', carreras: 'carreras', sefia: 'areas-sefia',
+        areasSEFIA: 'areas-sefia', tematicas: 'tematicas', cursos: 'cursos', escuelas: 'escuelas' };
     const claves = { sefia: 'areasSEFIA' };
     let datos;
     let pendiente;

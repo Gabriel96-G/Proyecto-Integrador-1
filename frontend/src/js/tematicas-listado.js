@@ -1,4 +1,6 @@
-(() => {
+(async () => {
+    await SGC.Datos.preparar();
+    if (!SGC.Sesion.comprobar()) return;
     const buscar = document.getElementById('buscar');
     const tabla = document.getElementById('tabla-tematicas');
     const cuerpo = document.getElementById('registros');
@@ -13,8 +15,7 @@
         vacio.hidden = true;
         tabla.hidden = true;
         try {
-            const texto = localStorage.getItem('tematicas');
-            const registros = texto === null ? [] : JSON.parse(texto);
+            const registros = SGC.Datos.leer('tematicas');
             if (!Array.isArray(registros) || registros.some(r => !r ||
                 typeof r.nombre !== 'string' || !Number.isSafeInteger(Number(r.codigo)) ||
                 Number(r.codigo) < 1 || (r.descripcion != null && typeof r.descripcion !== 'string'))) {
@@ -25,7 +26,7 @@
                 normalizar(r.codigo).includes(criterio) || normalizar(r.nombre).includes(criterio));
             visibles.forEach(tematica => {
                 const fila = SGC.UI.elemento('tr');
-                const acciones = SGC.UI.elemento('td');
+                const acciones = SGC.UI.elemento('td', 'tabla__acciones-catalogo');
                 if (tematica.id) {
                     const editar = SGC.UI.editar('tematicas-formulario.html', tematica.id);
                     SGC.Idioma.atributo(editar, 'aria-label', 'Editar temática ' + tematica.nombre);
@@ -56,5 +57,4 @@
         if (evento.key === 'tematicas' || evento.key === null) listar();
     });
     listar();
-})();
-
+})().catch(SGC.Datos.mostrarFallo);
