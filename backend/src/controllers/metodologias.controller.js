@@ -1,0 +1,141 @@
+const { ObjectId } = require('mongodb');
+const { obtenerDb } = require('../db');
+
+const nombreColeccion = 'metodologiasAprendizaje';
+const camposPublicos = { codigo: 1, nombre: 1, descripcion: 1 };
+const normalizarCodigo = codigo => String(codigo).replace(/^0+(?=\d)/, '');
+const normalizarNombre = nombre => nombre.trim().replace(/\s+/g, ' ').toLocaleLowerCase('es');
+
+function presentar({ _id, codigo, nombre, descripcion }) {
+    return { id: String(_id), codigo, nombre, descripcion };
+}
+
+function asegurarIndicesMetodologias(coleccion) {
+    return Promise.all(['codigoNormalizado', 'nombreNormalizado'].map(campo =>
+        coleccion.createIndex({ [campo]: 1 }, {
+            unique: true,
+            partialFilterExpression: { [campo]: { $type: 'string' } }
+        })
+    ));
+}
+
+async function listar(req, res) {
+    const db = await obtenerDb();
+    const registros = await db.collection(nombreColeccion).find({}, { projection: camposPublicos })
+        .sort({ nombre: 1, _id: 1 }).toArray();
+    res.json(registros.map(presentar));
+}
+
+async function consultar(req, res) {
+    const db = await obtenerDb();
+    const valor = req.params.id;
+    const filtros = [];
+    if (ObjectId.isValid(valor)) filtros.push({ _id: new ObjectId(valor) });
+    if (/^\d+$/.test(valor)) {
+        const codigo = normalizarCodigo(valor);
+        filtros.push({ codigoNormalizado: codigo }, { codigo: new RegExp('^0*' + codigo + '$') });
+        if (Number.isSafeInteger(Number(codigo))) filtros.push({ codigo: Number(codigo) });
+    }
+    const registro = filtros.length && await db.collection(nombreColeccion)
+        .findOne({ $or: filtros }, { projection: camposPublicos });
+    if (!registro) return res.status(404).json({ mensaje: 'La metodología seleccionada no existe.' });
+    res.json(presentar(registro));
+}
+
+async function guardar(req, res) {
+    const id = req.params.id;
+    if (id && !ObjectId.isValid(id)) {
+        return res.status(400).json({ mensaje: 'El identificador de la metodología no es válido.' });
+    }
+    const campos = {};
+    const errores = {
+        codigo: 'Ingrese un código numérico válido.',
+        nombre: 'El nombre es obligatorio.',
+        descripcion: 'La descripción es obligatoria.'
+    };
+    for (const [campo, mensaje] of Object.entries(errores)) {
+        const valor = req.body?.[campo];
+        const texto = typeof valor === 'string' ? valor.trim() : '';
+        if (!texto || (campo === 'codigo' && !/^\d+$/.test(texto))) {
+            return res.status(400).json({ mensaje, campo });
+        }
+        campos[campo] = texto;
+    }
+
+    const db = await obtenerDb();
+    const coleccion = db.collection(nombreColeccion);
+    await asegurarIndicesMetodologias(coleccion);
+    const datos = {
+        ...campos,
+        codigoNormalizado: normalizarCodigo(campos.codigo),
+        nombreNormalizado: normalizarNombre(campos.nombre),
+        actualizado: new Date()
+    };
+    const duplicado = campo => res.status(409).json({
+        campo,
+        mensaje: 'Ya existe una metodología con este ' + (campo === 'codigo' ? 'código.' : 'nombre.')
+    });
+
+    const filtrarId = id ? { _id: { $ne: new ObjectId(id) } } : {};
+    const anteriores = await coleccion.find({
+        ...filtrarId,
+        $or: [{ codigoNormalizado: { $exists: false } }, { nombreNormalizado: { $exists: false } }]
+    }, { projection: camposPublicos }).toArray();
+    if (anteriores.some(registro => normalizarCodigo(registro.codigo) === datos.codigoNormalizado)) {
+        return duplicado('codigo');
+    }
+    if (anteriores.some(registro => normalizarNombre(registro.nombre ?? '') === datos.nombreNormalizado)) {
+        return duplicado('nombre');
+    }
+
+    try {
+        if (!id) {
+            const { insertedId } = await coleccion.insertOne({ ...datos, creado: datos.actualizado });
+            return res.status(201).json(presentar({ ...datos, _id: insertedId }));
+        }
+        const registro = await coleccion.findOneAndUpdate({ _id: new ObjectId(id) }, { $set: datos }, {
+            returnDocument: 'after',
+            projection: camposPublicos
+        });
+        if (!registro) return res.status(404).json({ mensaje: 'La metodología seleccionada no existe.' });
+        res.json(presentar(registro));
+    } catch (error) {
+        if (error.code !== 11000) throw error;
+        return duplicado(error.keyPattern.codigoNormalizado ? 'codigo' : 'nombre');
+    }
+}
+
+async function eliminar(req, res) {
+    const id = req.params.id;
+    if (!ObjectId.isValid(id)) {
+        return res.status(400).json({ mensaje: 'El identificador de la metodología no es válido.' });
+    }
+    const db = await obtenerDb();
+    const _id = new ObjectId(id);
+    try {
+        const registro = await db.client.withSession(session => session.withTransaction(async () => {
+            const anterior = await db.collection(nombreColeccion).findOneAndDelete({ _id }, { session });
+            if (!anterior) return null;
+            const referencias = [_id, id, anterior.codigo, anterior.id].filter(valor => valor != null && valor !== '');
+            const curso = await db.collection('cursos').findOne({
+                $or: [
+                    { metodologiaId: { $in: [_id, id] } },
+                    { metodologia: { $in: referencias } }
+                ]
+            }, { session, projection: { _id: 1 } });
+            if (curso) {
+                const error = new Error('No se puede eliminar la metodología porque está asociada a uno o más cursos.');
+                error.codigo = 'METODOLOGIA_EN_USO';
+                throw error;
+            }
+            return anterior;
+        }));
+        if (!registro) return res.status(404).json({ mensaje: 'La metodología seleccionada no existe.' });
+        res.sendStatus(204);
+    } catch (error) {
+        if (error.codigo !== 'METODOLOGIA_EN_USO') throw error;
+        res.status(409).json({ mensaje: error.message });
+    }
+}
+
+module.exports = { listar, consultar, guardar, eliminar, asegurarIndicesMetodologias };

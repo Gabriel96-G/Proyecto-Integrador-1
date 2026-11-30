@@ -227,25 +227,41 @@ async function guardarCurso(db, usuario, entrada, id) {
 
     try {
         await asegurarIndiceCodigo(cursos);
-        if (!anterior) {
-            const registro = {
-                ...datos,
-                propietarioId: usuario._id,
-                creado: ahora
-            };
-            const { insertedId } = await cursos.insertOne(registro);
-            return { ...registro, _id: insertedId };
-        }
+        const escribir = async session => {
+            const opciones = session ? { session } : {};
+            if (datos.metodologiaId) {
+                // Coordina la referencia con la baja de la metodología en Atlas.
+                const { matchedCount } = await db.collection('metodologiasAprendizaje').updateOne(
+                    { _id: datos.metodologiaId }, { $inc: { versionAsociaciones: 1 } }, opciones
+                );
+                if (!matchedCount) throw invalido('metodologiaId', 'La opción seleccionada ya no está disponible.');
+            }
 
-        const actualizado = Object.hasOwn(anterior, 'actualizado')
-            ? anterior.actualizado : { $exists: false };
-        const registro = await cursos.findOneAndUpdate(
-            { $and: [{ _id: anterior._id, actualizado }, alcance] },
-            { $set: datos },
-            { returnDocument: 'after' }
-        );
-        if (!registro) throw new ErrorCurso(409, 'El curso cambió durante el guardado. Volvé a abrirlo e intentá de nuevo.');
-        return registro;
+            if (!anterior) {
+                const registro = {
+                    ...datos,
+                    propietarioId: usuario._id,
+                    creado: ahora
+                };
+                const { insertedId } = await cursos.insertOne(registro, opciones);
+                return { ...registro, _id: insertedId };
+            }
+
+            const actualizado = Object.hasOwn(anterior, 'actualizado')
+                ? anterior.actualizado : { $exists: false };
+            const registro = await cursos.findOneAndUpdate(
+                { $and: [{ _id: anterior._id, actualizado }, alcance] },
+                { $set: datos },
+                { ...opciones, returnDocument: 'after' }
+            );
+            if (!registro) throw new ErrorCurso(409, 'El curso cambió durante el guardado. Volvé a abrirlo e intentá de nuevo.');
+            return registro;
+        };
+
+        if (datos.metodologiaId) {
+            return await db.client.withSession(session => session.withTransaction(() => escribir(session)));
+        }
+        return await escribir();
     } catch (error) {
         if (error.code === 11000) {
             throw new ErrorCurso(409, 'Este código de curso ya está registrado.', 'codigo');
