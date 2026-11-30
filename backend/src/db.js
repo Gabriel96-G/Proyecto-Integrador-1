@@ -15,4 +15,9 @@ async function obtenerDb() {
     return cliente.db('sgc');
 }
 
-module.exports = { obtenerDb };
+async function cerrarDb() {
+    await cliente?.close();
+    cliente = undefined;
+}
+
+module.exports = { obtenerDb, cerrarDb };

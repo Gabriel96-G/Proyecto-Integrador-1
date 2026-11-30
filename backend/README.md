@@ -61,3 +61,9 @@ Las rutas de Cursos requieren una sesión activa. Para guardar un borrador, envi
 | Eliminar | DELETE | `/api/estados-curso/:id` |
 
 El archivo `pruebas.http` permite ejecutar las peticiones desde la extensión REST Client de VS Code.
+
+## HU-I2-02: usuarios y roles
+
+Usuarios reutiliza obtenerDb, la base sgc, los ObjectId, Argon2id y la cookie de /api/sesion del mismo servidor. Las pantallas registran cuentas sin foto, buscan por nombre o correo y editan rol y estado. La API valida datos y rechaza correos e identificaciones duplicados, incluidos los registros anteriores sin campos normalizados.
+
+Rutas: GET/POST /api/usuarios, GET/PATCH/PUT/DELETE /api/usuarios/:id. Se requiere una sesión administrativa. Los errores incluyen mensaje y campos para señalar el dato a corregir. npm test ejecuta las pruebas con MongoDB local aislado y navegador.
