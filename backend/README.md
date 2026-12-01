@@ -67,3 +67,9 @@ El archivo `pruebas.http` permite ejecutar las peticiones desde la extensión RE
 Usuarios reutiliza obtenerDb, la base sgc, los ObjectId, Argon2id y la cookie de /api/sesion del mismo servidor. Las pantallas registran cuentas sin foto, buscan por nombre o correo y editan rol y estado. La API valida datos y rechaza correos e identificaciones duplicados, incluidos los registros anteriores sin campos normalizados.
 
 Rutas: GET/POST /api/usuarios, GET/PATCH/PUT/DELETE /api/usuarios/:id. Se requiere una sesión administrativa. Los errores incluyen mensaje y campos para señalar el dato a corregir. npm test ejecuta las pruebas con MongoDB local aislado y navegador.
+
+## HU-I2-21: catálogos institucionales
+
+Carreras, áreas SEFIA y temáticas usan la conexión existente a sgc. Carreras conserva escuelaId como ObjectId y los cursos consumen carreraIds, areaSefiaId y tematicaId. Los formularios muestran el catálogo compartido y los datos persisten al recargar.
+
+Rutas: GET/POST /api/carreras, /api/areas-sefia y /api/tematicas; GET/PATCH/PUT con /:id. La eliminación de áreas se entrega en HU-32 sobre esta migración. Las cuentas y las contraseñas conservan el formato y la sesión de la API del equipo.

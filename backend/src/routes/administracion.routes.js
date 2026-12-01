@@ -4,7 +4,7 @@ const { obtenerDb } = require('../db');
 const { exigirUsuario } = require('../usuario-autenticado');
 const { normalizar, claveValida, cifrar, error, texto, identificador, publico, administrador } = require('../seguridad-cuentas');
 const router = Router();
-const recursos = { usuarios: 'usuarios' };
+const recursos = { usuarios: 'usuarios', carreras: 'carreras', 'areas-sefia': 'areasSEFIA', tematicas: 'tematicas' };
 const nombreCompleto = u => normalizar([u.nombre, u.primerApellido, u.segundoApellido].filter(Boolean).join(' '));
 router.use(exigirUsuario);
 
@@ -65,6 +65,18 @@ async function validar(db, coleccion, entrada, anterior, actor) {
             if (!claveValida(entrada.contrasena)) campos.clave = 'Use de 8 a 15 caracteres con mayúscula, minúscula y número.';
             else dato.contrasenaHash = await cifrar(entrada.contrasena);
         }
+    } else if (coleccion === 'carreras') {
+        requerido('codigo', 50);
+        dato.codigo = dato.codigo.toUpperCase();
+        dato.codigoNormalizado = normalizar(dato.codigo);
+        if (otros.some(c => normalizar(c.codigo) === dato.codigoNormalizado)) throw error(409, 'Este código ya está registrado.', { codigo: 'Este código ya está registrado.' });
+        dato.escuelaId = identificador(entrada?.escuelaId ?? entrada?.escuela, 'escuela');
+        if (!await db.collection('escuelas').findOne({ _id: dato.escuelaId })) campos.escuela = 'Seleccione una escuela registrada.';
+    } else {
+        dato.descripcion = texto(entrada, 'descripcion');
+        if (dato.descripcion.length > 2000) campos.descripcion = 'Use como máximo 2000 caracteres.';
+        dato.nombreNormalizado = normalizar(dato.nombre);
+        if (otros.some(c => normalizar(c.nombre) === dato.nombreNormalizado)) throw error(409, 'Este nombre ya está registrado.', { nombre: 'Este nombre ya está registrado.' });
     }
     if (Object.keys(campos).length) throw error(400, 'Revise los campos señalados. No se guardaron cambios.', campos);
     dato.actualizado = new Date();
@@ -114,7 +126,7 @@ for (const [ruta, coleccion] of Object.entries(recursos)) {
         }
         res.status(anterior ? 200 : 201).json(publico({ ...anterior, ...dato }));
     });
-    if (coleccion === 'tematicas') continue;
+    if (coleccion === 'areasSEFIA' || coleccion === 'tematicas') continue;
     router.delete('/' + ruta + '/:id', administrador, async (req, res) => {
         const db = await obtenerDb();
         const _id = identificador(req.params.id);
