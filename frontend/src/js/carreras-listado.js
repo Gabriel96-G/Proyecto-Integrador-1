@@ -1,4 +1,6 @@
-(() => {
+(async () => {
+    await SGC.Datos.preparar();
+    if (!SGC.Sesion.comprobar()) return;
     const { elemento, fallo, editar, estadoListado } = SGC.UI;
     const buscar = document.getElementById('buscar');
     const dialogo = document.getElementById('confirmar-eliminar-carrera');
@@ -41,11 +43,11 @@
             filtrados.forEach(carrera => {
                 const fila = elemento('tr');
                 const escuela = escuelas.find(e => SGC.Datos.referenciaEscuela(e) === String(carrera.escuela));
-                const accion = elemento('td', 'text-nowrap');
+                const accion = elemento('td', 'tabla__acciones-catalogo');
                 if (carrera.id) {
                     const enlace = editar('carreras-formulario.html', carrera.id);
                     SGC.Idioma.atributo(enlace, 'aria-label', 'Editar carrera ' + carrera.nombre);
-                    const eliminar = elemento('button', 'btn btn-outline-danger btn-sm ms-2', 'Eliminar', true);
+                    const eliminar = elemento('button', 'btn btn-outline-danger btn-sm', 'Eliminar', true);
                     eliminar.type = 'button';
                     SGC.Idioma.atributo(eliminar, 'aria-label', 'Eliminar carrera ' + carrera.nombre);
                     eliminar.addEventListener('click', () => solicitarEliminacion(carrera.id));
@@ -64,4 +66,4 @@
     window.addEventListener('storage', listar);
     window.addEventListener('pageshow', listar);
     listar();
-})();
+})().catch(SGC.Datos.mostrarFallo);

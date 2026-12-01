@@ -20,12 +20,8 @@ SGC.AreasSefiaDatos = (() => {
     }
 
     async function eliminar(id) {
-        const retirar = () => {
-            const { areas, area } = comprobarEliminacion(id);
-            localStorage.setItem('areasSEFIA', JSON.stringify(areas.filter(a => a !== area)));
-        };
-        if (navigator.locks) return navigator.locks.request('sgc-areasSEFIA', retirar);
-        return retirar();
+        comprobarEliminacion(id);
+        return SGC.Datos.eliminar('sefia', id);
     }
 
     return { comprobarEliminacion, eliminar };

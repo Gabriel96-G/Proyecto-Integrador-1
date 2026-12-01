@@ -10,8 +10,12 @@
     <script src="../js/plantilla-bootstrap.js" defer></script>
     <script src="../js/traducciones.js" defer=""></script>
     <script src="../js/idioma.js" defer=""></script>
+    <script src="../js/api.js" defer></script>
+    <script src="../js/almacenamiento.js" defer></script>
+    <script src="../js/datos-api.js" defer></script>
     <script src="../js/sesion.js" defer=""></script>
     <script src="../js/interfaz.js" defer=""></script>
+    <script src="../js/cuenta-seguridad.js" defer></script>
 </head>
 <body class="con-bootstrap">
     <div class="aplicacion">
@@ -22,38 +26,37 @@
         <!-- Menú principal -->
         <nav class="navbar-expand-md navegacion" aria-label="Menú principal" data-i18n-aria-label="menuPrincipal" data-seccion="inicio"></nav>
 
-        <!-- Cambio de contraseña: vista demostrativa -->
+        <!-- Cambio de contraseña -->
         <main class="contenido">
             <header class="pagina__encabezado">
                 <h1 data-i18n="cambiarContrasena">Cambiar contraseña</h1>
                 <p class="ruta" data-i18n="inicioSeguridad">Inicio / Seguridad</p>
             </header>
 
-            <p class="alert alert-warning aviso aviso--advertencia" id="aviso-demostracion" data-i18n="vistaDemostrativaOperacionNoDisponibleEnEstaIteracion">
-                Vista demostrativa. Operación no disponible en esta iteración.
-            </p>
+            <p id="aviso" class="alert" role="status" aria-live="polite" hidden></p>
 
             <div class="seguridad">
-                <form class="container-fluid formulario formulario__seccion" aria-describedby="aviso-demostracion">
+                <form id="cambiar-clave" class="container-fluid formulario formulario__seccion">
                     <div class="row gx-4 gy-3">
                         <div class="col-12 formulario__campo">
                             <label class="form-label formulario__etiqueta" for="contrasena-actual" data-i18n="contrasenaActual">Contraseña actual</label>
-                            <input class="form-control formulario__control" id="contrasena-actual" name="contrasenaActual" type="password" autocomplete="current-password">
+                            <input class="form-control formulario__control" id="contrasena-actual" required name="contrasenaActual" type="password" autocomplete="current-password">
                         </div>
 
                         <div class="col-12 col-md-6 formulario__campo">
                             <label class="form-label formulario__etiqueta" for="nueva-contrasena" data-i18n="nuevaContrasena">Nueva contraseña</label>
-                            <input class="form-control formulario__control" id="nueva-contrasena" name="nuevaContrasena" type="password" autocomplete="new-password" minlength="8" maxlength="15">
+                            <input class="form-control formulario__control" id="nueva-contrasena" required name="nuevaContrasena" type="password" autocomplete="new-password" minlength="8" maxlength="15">
                         </div>
 
                         <div class="col-12 col-md-6 formulario__campo">
                             <label class="form-label formulario__etiqueta" for="confirmar-contrasena" data-i18n="confirmarContrasena">Confirmar contraseña</label>
-                            <input class="form-control formulario__control" id="confirmar-contrasena" name="confirmarContrasena" type="password" autocomplete="new-password" minlength="8" maxlength="15">
+                            <input class="form-control formulario__control" id="confirmar-contrasena" required name="confirmarContrasena" type="password" autocomplete="new-password" minlength="8" maxlength="15">
                         </div>
                     </div>
 
+                    <p class="formulario__ayuda" data-i18n="politicaClaveSprint5">Use de 8 a 15 caracteres con mayúscula, minúscula y número.</p>
                     <div class="formulario__acciones">
-                        <button class="btn btn-primary boton boton--principal" type="submit" disabled="" data-i18n="guardarCambios">Guardar cambios</button>
+                        <button class="btn btn-primary boton boton--principal" type="submit" data-i18n="guardarCambios">Guardar cambios</button>
                         <a class="btn btn-outline-secondary boton boton--secundario" href="inicio.html" data-i18n="volverAlPanel">Volver al panel</a>
                     </div>
                 </form>

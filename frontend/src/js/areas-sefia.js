@@ -1,4 +1,6 @@
-(() => {
+(async () => {
+    await SGC.Datos.preparar();
+    if (!SGC.Sesion.comprobar()) return;
     const { aviso, fallo, errores, limpiar } = SGC.UI;
     const formulario = document.getElementById('catalogo-form');
     const codigo = document.getElementById('codigo');
@@ -28,12 +30,12 @@
             codigo.value = actual.codigo;
             document.getElementById('nombre').value = actual.nombre;
             document.getElementById('descripcion').value = actual.descripcion || '';
-        } else codigo.value = SGC.Datos.siguienteCodigo();
+        } else SGC.Idioma.texto(codigo, 'Se asigna al guardar');
     }
     catch (error) { fallo(error); guardar.disabled = true; }
     window.addEventListener('storage', () => {
         if (modificando) return;
-        try { codigo.value = SGC.Datos.siguienteCodigo(); }
+        try { SGC.Idioma.texto(codigo, 'Se asigna al guardar'); }
         catch (error) { fallo(error); guardar.disabled = true; }
     });
     formulario.addEventListener('input', () => {
@@ -53,13 +55,14 @@
             if (modificando) actual = registro;
             else formulario.reset();
             limpiar(formulario);
-            codigo.value = modificando ? registro.codigo : SGC.Datos.siguienteCodigo();
+            if (modificando) codigo.value = registro.codigo;
+            else SGC.Idioma.texto(codigo, 'Se asigna al guardar');
             aviso(modificando ? 'Los cambios del área S.E.F.I.A se guardaron correctamente.' :
                 'El área S.E.F.I.A se guardó correctamente con el código ' + registro.codigo + '.', 'confirmacion');
             guardado = true;
             mostrarMensajeExito(modificando ? 'El área S.E.F.I.A se modificó con éxito.' :
                 'El área S.E.F.I.A se guardó con éxito.', 'areas-sefia-listado.html');
-        } catch (error) { fallo(error); }
+        } catch (error) { if (error.campos) errores(formulario, error.campos); else fallo(error); }
         finally { guardar.disabled = false; }
     });
-})();
+})().catch(SGC.Datos.mostrarFallo);

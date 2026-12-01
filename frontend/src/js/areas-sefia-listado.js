@@ -1,4 +1,6 @@
-(() => {
+(async () => {
+    await SGC.Datos.preparar();
+    if (!SGC.Sesion.comprobar()) return;
     const dialogo = document.getElementById('confirmar-eliminar-area');
     const buscar = document.getElementById('buscar');
     let pendiente = null;
@@ -38,11 +40,11 @@
                 SGC.Datos.normalizar(area.nombre).includes(texto));
             visibles.forEach(area => {
                 const fila = SGC.UI.elemento('tr');
-                const acciones = SGC.UI.elemento('td', 'text-nowrap');
+                const acciones = SGC.UI.elemento('td', 'tabla__acciones-catalogo');
                 if (area.id) {
                     const editar = SGC.UI.editar('areas-sefia-formulario.html', area.id);
                     SGC.Idioma.atributo(editar, 'aria-label', 'Editar área ' + area.nombre);
-                    const eliminar = SGC.UI.elemento('button', 'btn btn-outline-danger btn-sm ms-2', 'Eliminar', true);
+                    const eliminar = SGC.UI.elemento('button', 'btn btn-outline-danger btn-sm', 'Eliminar', true);
                     eliminar.type = 'button';
                     SGC.Idioma.atributo(eliminar, 'aria-label', 'Eliminar área ' + area.nombre);
                     eliminar.addEventListener('click', () => solicitarEliminacion(area.id));
@@ -72,4 +74,4 @@
     window.addEventListener('storage', listar);
     window.addEventListener('pageshow', listar);
     listar();
-})();
+})().catch(SGC.Datos.mostrarFallo);

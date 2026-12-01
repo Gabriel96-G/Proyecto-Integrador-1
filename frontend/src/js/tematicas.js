@@ -1,4 +1,6 @@
-(() => {
+(async () => {
+    await SGC.Datos.preparar();
+    if (!SGC.Sesion.comprobar()) return;
     const formulario = document.getElementById('catalogo-form');
     const codigo = document.getElementById('codigo');
     const guardar = document.getElementById('guardar');
@@ -9,19 +11,12 @@
         .replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
     function leerTematicas() {
-        const texto = localStorage.getItem('tematicas');
-        const registros = texto === null ? [] : JSON.parse(texto);
+        const registros = SGC.Datos.leer('tematicas');
         if (!Array.isArray(registros) || registros.some(r => !r ||
             typeof r.nombre !== 'string' || !Number.isSafeInteger(Number(r.codigo)) || Number(r.codigo) < 1)) {
             throw new Error('No se pudieron leer las temáticas. Los datos guardados se conservaron sin cambios.');
         }
         return registros;
-    }
-
-    function siguienteCodigo(registros) {
-        const siguiente = registros.reduce((mayor, r) => Math.max(mayor, Number(r.codigo)), 0) + 1;
-        if (!Number.isSafeInteger(siguiente)) throw new Error('No se puede generar otro código de temática.');
-        return siguiente;
     }
 
     function actualizarCodigo() {
@@ -31,7 +26,7 @@
                 const actual = registros.find(r => r.id === id);
                 if (!actual) throw new Error('No se encontró la temática solicitada. Vuelva al listado.');
                 codigo.value = actual.codigo;
-            } else codigo.value = siguienteCodigo(registros);
+            } else SGC.Idioma.texto(codigo, 'Se asigna al guardar');
             guardar.disabled = false;
         } catch (error) {
             SGC.UI.fallo(error);
@@ -42,7 +37,7 @@
     formulario.addEventListener('input', () => {
         document.getElementById('aviso').hidden = true;
     });
-    formulario.addEventListener('submit', evento => {
+    formulario.addEventListener('submit', async evento => {
         evento.preventDefault();
         if (guardar.disabled) return;
         try {
@@ -59,11 +54,9 @@
             }
             if (descripcion.length > 2000) errores.descripcion = 'Use como máximo 2000 caracteres.';
             if (!SGC.UI.errores(formulario, errores)) return;
-            const registro = modificando ? { ...registros[indice], nombre, descripcion } :
-                { id: crypto.randomUUID(), codigo: siguienteCodigo(registros), nombre, descripcion };
-            if (modificando) registros[indice] = registro;
-            else registros.push(registro);
-            localStorage.setItem('tematicas', JSON.stringify(registros));
+            const registro = { nombre, descripcion };
+            guardar.disabled = true;
+            Object.assign(registro, await SGC.Datos.guardar('tematicas', { ...(modificando ? { id } : {}), nombre, descripcion }));
             if (!modificando) formulario.reset();
             SGC.UI.limpiar(formulario);
             actualizarCodigo();
@@ -74,7 +67,8 @@
         'confirmacion'
     );
     mostrarMensajeExito('La temática se guardó con éxito.', 'tematicas-listado.html');
-        } catch (error) { SGC.UI.fallo(error); }
+        } catch (error) { if (error.campos) SGC.UI.errores(formulario, error.campos); else SGC.UI.fallo(error); }
+        finally { guardar.disabled = false; }
     });
     window.addEventListener('storage', evento => {
         if (evento.key === 'tematicas' || evento.key === null) actualizarCodigo();
@@ -92,4 +86,4 @@
         } catch (error) { SGC.UI.fallo(error); }
     }
     actualizarCodigo();
-})();
+})().catch(SGC.Datos.mostrarFallo);
