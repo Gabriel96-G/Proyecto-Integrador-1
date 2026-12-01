@@ -1,6 +1,6 @@
 # API del Sistema de Gestión Curricular
 
-Servidor compartido del equipo. El módulo Cursos y sus sesiones usan MongoDB Atlas. Los endpoints originales de Escuelas y Estados del curso conservan su almacenamiento en memoria.
+Servidor compartido del equipo. Cursos, sesiones y los catálogos migrados usan MongoDB Atlas.
 
 ## Requisitos
 
@@ -50,14 +50,26 @@ Abrí `/pages/login.html` en el puerto que imprime Express. La consulta, el regi
 
 Las rutas de Cursos requieren una sesión activa. Para guardar un borrador, enviá `borrador: true` junto con los datos del curso.
 
-## Estados del curso
+## Escuelas, estados del curso y niveles de complejidad
+
+Estos catálogos se guardan en las colecciones `escuelas`, `estadosCurso` y `nivelesComplejidad` de la base `sgc`. Las rutas requieren una sesión activa con rol `administrador`.
+
+| Catálogo | Ruta base |
+|---|---|
+| Escuelas | `/api/escuelas` |
+| Estados del curso | `/api/estados-curso` |
+| Niveles de complejidad | `/api/niveles-complejidad` |
+
+Cada ruta base ofrece las siguientes operaciones:
 
 | Operación | Método | Ruta |
 |---|---|---|
-| Listar | GET | `/api/estados-curso` |
-| Consultar uno | GET | `/api/estados-curso/:id` |
-| Registrar | POST | `/api/estados-curso` |
-| Modificar | PUT | `/api/estados-curso/:id` |
-| Eliminar | DELETE | `/api/estados-curso/:id` |
+| Listar | GET | `/api/{catalogo}` |
+| Consultar uno | GET | `/api/{catalogo}/:id` |
+| Registrar | POST | `/api/{catalogo}` |
+| Modificar | PUT | `/api/{catalogo}/:id` |
+| Eliminar | DELETE | `/api/{catalogo}/:id` |
+
+La API rechaza códigos o nombres repetidos. También conserva escuelas, estados y niveles asociados con carreras o cursos, e impide eliminar los estados y niveles iniciales del sistema.
 
 El archivo `pruebas.http` permite ejecutar las peticiones desde la extensión REST Client de VS Code.

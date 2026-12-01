@@ -73,7 +73,11 @@ async function cargarNiveles() {
 const agregarEliminarNivel = SGC.EliminacionCatalogo.preparar(
     "nivelComplejidad",
     cargarNiveles,
-    campoBusqueda
+    campoBusqueda,
+    {
+        comprobar: false,
+        eliminar: ({ id }) => SGC.Api.pedir("niveles-complejidad/" + encodeURIComponent(id), "DELETE")
+    }
 );
 
 campoBusqueda.addEventListener("input", mostrarNiveles);

@@ -1,45 +1,22 @@
-const { randomUUID } = require('node:crypto');
-const { escuelas } = require('../data/memoria');
+const { crearControladorCatalogo } = require('./catalogos-referenciados');
 
-function listar(req, res) {
-  res.json(escuelas);
-}
+const normalizarCodigo = codigo => String(codigo).trim().toLocaleUpperCase('es');
 
-function buscar(req, res, next) {
-  const escuela = escuelas.find(e => e.id === req.params.id);
-  if (!escuela) return res.status(404).json({ mensaje: 'La escuela no existe.' });
-  req.escuela = escuela;
-  next();
-}
-
-function guardar(req, res) {
-  const texto = clave => typeof req.body?.[clave] === 'string' ? req.body[clave].trim() : '';
-  const codigo = texto('codigo').toUpperCase();
-  const nombre = texto('nombre');
-  const directorAsociado = texto('directorAsociado');
-
-  if (!codigo || !nombre || !directorAsociado) {
-    return res.status(400).json({ mensaje: 'Ingrese código, nombre y director asociado.' });
-  }
-
-  const otros = escuelas.filter(e => e !== req.escuela);
-  if (otros.some(e => e.codigo === codigo)) {
-    return res.status(409).json({ mensaje: 'Ya existe una escuela con este código.' });
-  }
-
-  if (req.escuela) {
-    Object.assign(req.escuela, { codigo, nombre, directorAsociado });
-    return res.json(req.escuela);
-  }
-
-  const nueva = { id: randomUUID(), codigo, nombre, directorAsociado };
-  escuelas.push(nueva);
-  res.status(201).json(nueva);
-}
-
-function eliminar(req, res) {
-  escuelas.splice(escuelas.indexOf(req.escuela), 1);
-  res.status(204).end();
-}
-
-module.exports = { listar, buscar, guardar, eliminar };
+module.exports = crearControladorCatalogo({
+    nombreColeccion: 'escuelas',
+    recurso: 'escuela',
+    campoCurso: 'escuela',
+    camposAdicionales: { directorAsociado: 'Seleccione un director asociado.' },
+    codigoValido: codigo => /^[A-Z0-9-]+$/i.test(codigo),
+    mensajeCodigo: 'Ingrese un código válido.',
+    normalizarCodigoCatalogo: normalizarCodigo,
+    async validarEliminacion({ db, referencias, session }) {
+        const carrera = await db.collection('carreras').findOne({
+            $or: [
+                { escuelaId: { $in: referencias } },
+                { escuela: { $in: referencias } }
+            ]
+        }, { session, projection: { _id: 1 } });
+        return carrera ? 'No se puede eliminar la escuela porque tiene carreras asociadas.' : null;
+    }
+});
