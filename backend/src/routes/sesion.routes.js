@@ -26,6 +26,7 @@ router.post('/', async (req, res, next) => {
         if (error) return next(error);
 
         req.session.usuarioId = String(usuario._id);
+        req.session.claveVersion = usuario.claveVersion ?? 0;
         req.session.save(errorGuardado => {
             if (errorGuardado) return next(errorGuardado);
             res.json({

@@ -10,10 +10,10 @@ async function exigirUsuario(req, res, next) {
     const db = await obtenerDb();
     const usuario = await db.collection('usuarios').findOne(
         { _id: new ObjectId(id), estado: 'activo' },
-        { projection: { rol: 1, carreraIds: 1 } }
+        { projection: { rol: 1, carreraIds: 1, claveVersion: 1 } }
     );
 
-    if (!usuario) {
+    if (!usuario || (req.session.claveVersion ?? 0) !== (usuario.claveVersion ?? 0)) {
         return res.status(401).json({ mensaje: 'La sesión ya no es válida.' });
     }
 

@@ -2,6 +2,28 @@ window.SGC = window.SGC || {};
 
 // Orden de los textos: [español, inglés].
 SGC.Traducciones = {
+    politicaClaveSprint5: ["Use de 8 a 15 caracteres con mayúscula, minúscula y número.","Use 8 to 15 characters with uppercase, lowercase and a number."],
+    introduzcaCodigoRecuperacion: ["Ingrese el código recibido y su nueva contraseña.","Enter the code you received and your new password."],
+    codigoRecuperacion: ["Código de recuperación","Recovery code"],
+    reenviarCodigo: ["Reenviar código","Resend code"],
+    recuperacionInstrucciones: ["El código vence en 10 minutos y solo puede utilizarse una vez.","The code expires in 10 minutes and can only be used once."],
+    restablecerClave: ["Restablecer contraseña","Reset password"],
+    contrasenasDistintas: ["Las contraseñas no coinciden.","The passwords do not match."],
+    cambioClaveCorrecto: ["La contraseña se actualizó correctamente.","Your password was updated."],
+    recuperacionCorrecta: ["La contraseña se restableció. Inicie sesión con su nueva contraseña.","Your password was reset. Sign in with your new password."],
+    codigoNoValido: ["El código no es válido, venció o ya fue utilizado.","The code is invalid, expired or has already been used."],
+    claveActualIncorrecta: ["La contraseña actual no es correcta.","Your current password is incorrect."],
+    solicitudCodigoCorrecta: ["Si el correo está registrado y activo, recibirá un código de un solo uso. Revise su bandeja de entrada.","If this email is registered and active, you will receive a single-use code. Check your inbox."],
+    noConectaApi: ["No se pudo conectar con la API. Inténtelo de nuevo.","Could not connect to the API. Please try again."],
+    noCargaApi: ["No se pudo cargar la información. Compruebe que la API está disponible e intente recargar.","Could not load the information. Check that the API is available and reload."],
+    nuevaClaveInvalida: ["La nueva contraseña no cumple la política.","Your new password does not meet the requirements."],
+    correoNoConfigurado: ["El servicio de correo no está configurado. Contacte al administrador.","The email service is not configured. Contact your administrator."],
+    servicioNoDisponible: ["El servicio no está disponible. Revise la configuración.","The service is unavailable. Check its configuration."],
+    errorEnviarCorreo: ["No se pudo enviar el correo. Inténtelo más tarde.","Could not send the email. Please try again later."],
+    limiteIntentos: ["Espere un minuto antes de volver a intentarlo.","Wait one minute before trying again."],
+    codigoAsignadoApi: ["Se asigna al guardar","Assigned when saved"],
+    asociacionesVigentes: ["No se puede eliminar el registro porque tiene asociaciones vigentes.","This record cannot be deleted because it has existing associations."],
+
     confirmarEliminarUsuario: ["¿Eliminar este usuario?", "Delete this user?"],
     eliminarUsuarioNombre: ["Eliminar usuario {correo}", "Delete user {correo}"],
     permisoEliminarUsuario: ["Solo un administrador activo puede eliminar usuarios.", "Only an active administrator can delete users."],

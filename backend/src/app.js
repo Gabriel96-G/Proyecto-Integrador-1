@@ -36,14 +36,20 @@ app.use('/api/niveles-complejidad', niveles);
 app.use('/api/cursos', require('./routes/cursos.routes'));
 app.use('/api/metodologias', require('./routes/metodologias.routes'));
 app.use('/api/casas-certificadoras', require('./routes/casas-certificadoras.routes'));
+app.use('/api', require('./routes/administracion.routes').router);
 app.use(express.static(require('node:path').resolve(__dirname, '../../frontend/src')));
 app.use((req, res) => res.status(404).json({ mensaje: 'La ruta no existe.' }));
 app.use((err, req, res, next) => {
+  if (err.code === 11000) {
+    const campo = Object.keys(err.keyPattern || {})[0]?.replace(/Normalizado$/, '') || 'codigo';
+    return res.status(409).json({ mensaje: 'Este valor ya está registrado.', campos: { [campo]: 'Este valor ya está registrado.' } });
+  }
+  if (err.campos) return res.status(err.status || 400).json({ mensaje: err.message, campos: err.campos });
   const estado = err.status || 500;
   let mensaje = 'No se pudo procesar la petición.';
 if (err.type === 'entity.parse.failed') {
   mensaje = 'JSON no válido.';
-} else if (estado === 400 && !err.type) {
+} else if (estado >= 400 && estado < 500 && !err.type) {
   mensaje = err.message;
 }
 res.status(estado).json({ mensaje });
