@@ -143,9 +143,10 @@
                                     Estado del curso
                                 </label>
 
-                                <select class="formulario__control form-select" id="estado" name="estado">
+                                <select class="formulario__control form-select" id="estado" name="estado" aria-describedby="estado-mensaje">
                                     <option value="" data-i18n="seleccioneUnEstado">Seleccione un estado</option>
                                 </select>
+                                <p class="formulario__mensaje" id="estado-mensaje" data-error-for="estado" aria-live="polite"></p>
                             </div>
 
                             <div class="formulario__campo col-12 col-md-6">
@@ -197,11 +198,12 @@
                                     Modalidad
                                 </label>
 
-                                <select class="formulario__control form-select" id="modalidad" name="modalidad">
+                                <select class="formulario__control form-select" id="modalidad" name="modalidad" aria-describedby="modalidad-mensaje">
                                     <option value="" data-i18n="seleccioneUnaModalidad">
                                         Seleccione una modalidad
                                     </option>
                                 </select>
+                                <p class="formulario__mensaje" id="modalidad-mensaje" data-error-for="modalidad" aria-live="polite"></p>
                             </div>
 
                         </div>
@@ -420,7 +422,8 @@
                                 </label>
 
                                 <input class="formulario__control form-control" type="text" id="periodoEcommerce"
-                                    name="periodoEcommerce">
+                                    name="periodoEcommerce" aria-describedby="periodoEcommerce-mensaje">
+                                <p class="formulario__mensaje" id="periodoEcommerce-mensaje" data-error-for="periodoEcommerce" aria-live="polite"></p>
                             </div>
 
                             <div class="formulario__campo">
@@ -442,7 +445,8 @@
                                 </label>
 
                                 <input class="formulario__control form-control" type="text" id="nombrePrograma"
-                                    name="nombrePrograma">
+                                    name="nombrePrograma" aria-describedby="nombrePrograma-mensaje">
+                                <p class="formulario__mensaje" id="nombrePrograma-mensaje" data-error-for="nombrePrograma" aria-live="polite"></p>
                             </div>
 
                             <div class="formulario__campo">
@@ -488,7 +492,8 @@
                                 </label>
 
                                 <input class="formulario__control form-control" type="text" id="nombreCertificacion"
-                                    name="nombreCertificacion">
+                                    name="nombreCertificacion" aria-describedby="nombreCertificacion-mensaje">
+                                <p class="formulario__mensaje" id="nombreCertificacion-mensaje" data-error-for="nombreCertificacion" aria-live="polite"></p>
                             </div>
 
                         </div>
@@ -527,6 +532,7 @@
                     </p>
 
 
+                    <p class="formulario__ayuda" id="estado-elaboracion" role="status" hidden></p>
                     <div class="formulario__acciones">
                         <button class="btn btn-primary boton boton--principal" type="submit" id="guardar" data-i18n="guardarCurso">
                             Guardar curso
@@ -536,6 +542,9 @@
                             data-i18n="guardarComoBorrador">
                             Guardar como borrador
                         </button>
+
+                        <button class="btn btn-outline-primary boton" type="button" id="enviar-revision"
+                            data-i18n="enviarARevision" hidden>Enviar a revisión</button>
 
                         <a class="btn btn-outline-secondary boton boton--secundario" href="cursos.html" data-i18n="cancelar">
                             Cancelar

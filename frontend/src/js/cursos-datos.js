@@ -217,19 +217,30 @@ SGC.CursosDatos = (() => {
     return Object.keys(referenciasApi).find(campo => referenciasApi[campo] === campoApi) ?? campoApi;
   }
 
-  async function guardarApi(entrada, borrador) {
+  function etapaTexto(etapa) {
+    return {
+      borrador: "Borrador",
+      registrado: "Registrado",
+      pendienteRevision: "Pendiente de revisión",
+      aprobado: "Aprobado",
+    }[etapa];
+  }
+
+  async function guardarApi(entrada, borrador, enviarRevision = false) {
     const { id, ...datos } = entrada;
     for (const [campo, referencia] of Object.entries(referenciasApi)) {
       datos[referencia] = datos[campo];
       delete datos[campo];
     }
     const ruta = id ? "cursos/" + encodeURIComponent(id) : "cursos";
+    if (enviarRevision) return desdeApi(await SGC.Api.pedir(ruta + "/enviar", "POST", datos));
     return desdeApi(await SGC.Api.pedir(ruta, id ? "PATCH" : "POST", { ...datos, borrador }));
   }
 
   return {
     desdeApi,
     campoFormulario,
+    etapaTexto,
     guardarApi,
     leer,
     leerEscuelas,

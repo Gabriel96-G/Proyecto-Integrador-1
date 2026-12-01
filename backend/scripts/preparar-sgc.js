@@ -5,7 +5,8 @@ const { asegurarIndicesCatalogo } = require('../src/controllers/catalogos-refere
 
 const colecciones = [
     'usuarios', 'escuelas', 'carreras', 'estadosCurso', 'areasSEFIA', 'tematicas',
-    'metodologiasAprendizaje', 'nivelesComplejidad', 'casasCertificadoras', 'cursos'
+    'metodologiasAprendizaje', 'nivelesComplejidad', 'casasCertificadoras', 'cursos',
+    'historialCursos', 'notificaciones'
 ];
 
 const estadosIniciales = [
@@ -78,7 +79,14 @@ async function prepararCatalogos(db) {
         nombre => asegurarIndicesCatalogo(db.collection(nombre))
     ));
 
+    await db.collection('historialCursos').createIndex({ cursoId: 1, creado: -1 });
+    const notificaciones = db.collection('notificaciones');
+    await notificaciones.createIndex({ historialId: 1, destinatarioId: 1 }, { unique: true });
+    await notificaciones.createIndex({ destinatarioId: 1, leida: 1, creado: -1 });
+
     const cursos = db.collection('cursos');
+    await cursos.createIndex({ estadoElaboracion: 1, creado: -1 });
+    await cursos.createIndex({ metodologiaId: 1 });
     await cursos.createIndex({ metodologiaId: 1 });
     await cursos.createIndex({ casaCertificadoraId: 1 });
     await asegurarIndiceCodigo(cursos);
