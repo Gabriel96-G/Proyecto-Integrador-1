@@ -27,12 +27,8 @@ SGC.UsuariosDatos = (() => {
     }
 
     async function eliminar(id) {
-        const retirar = () => {
-            const { usuarios, usuario } = comprobarEliminacion(id);
-            localStorage.setItem('usuarios', JSON.stringify(usuarios.filter(u => u !== usuario)));
-        };
-        if (navigator.locks) return navigator.locks.request('sgc-usuarios', retirar);
-        return retirar();
+        comprobarEliminacion(id);
+        return SGC.Datos.eliminar('usuarios', id);
     }
 
     return { comprobarEliminacion, eliminar };

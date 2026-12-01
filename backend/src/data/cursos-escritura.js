@@ -9,7 +9,6 @@ const referencias = {
     nivelComplejidadId: 'nivelesComplejidad',
     casaCertificadoraId: 'casasCertificadoras'
 };
-const coleccionesProtegidas = { escuelaId: 'escuelas', ...referencias };
 
 const textos = {
     nombrePowerCampus: 40,
@@ -284,16 +283,24 @@ async function guardarCurso(db, usuario, entrada, id, { enviarRevision = false }
 
     try {
         await asegurarIndiceCodigo(cursos);
-        const referenciasProtegidas = [
-            'escuelaId', 'estadoId', 'nivelComplejidadId',
-            'metodologiaId', 'casaCertificadoraId'
-        ].filter(campo => datos[campo]);
+        const asociaciones = [
+            ['escuelaId', 'escuelas', datos.escuelaId],
+            ['estadoId', 'estadosCurso', datos.estadoId],
+            ['nivelComplejidadId', 'nivelesComplejidad', datos.nivelComplejidadId],
+            ['metodologiaId', 'metodologiasAprendizaje', datos.metodologiaId],
+            ['casaCertificadoraId', 'casasCertificadoras', datos.casaCertificadoraId],
+            ['areaSefiaId', 'areasSEFIA', datos.areaSefiaId],
+            ['tematicaId', 'tematicas', datos.tematicaId],
+            ['propietarioId', 'usuarios', anterior?.propietarioId ?? usuario._id],
+            ...datos.carreraIds.map(id => ['carreraIds', 'carreras', id])
+        ];
         const escribir = async session => {
             const opciones = session ? { session } : {};
-            for (const campo of referenciasProtegidas) {
-                // Coordina el guardado de la referencia con la baja del catálogo.
-                const { matchedCount } = await db.collection(coleccionesProtegidas[campo]).updateOne(
-                    { _id: datos[campo] }, { $inc: { versionAsociaciones: 1 } }, opciones
+            for (const [campo, coleccion, _id] of asociaciones) {
+                if (!_id) continue;
+                // Coordina cada referencia con las bajas de catálogos y usuarios.
+                const { matchedCount } = await db.collection(coleccion).updateOne(
+                    { _id }, { $inc: { versionAsociaciones: 1 } }, opciones
                 );
                 if (!matchedCount) throw invalido(campo, 'La opción seleccionada ya no está disponible.');
             }
@@ -320,10 +327,7 @@ async function guardarCurso(db, usuario, entrada, id, { enviarRevision = false }
             return registro;
         };
 
-        if (enviarRevision || referenciasProtegidas.length) {
-            return await db.client.withSession(session => session.withTransaction(() => escribir(session)));
-        }
-        return await escribir();
+        return await db.client.withSession(session => session.withTransaction(() => escribir(session)));
     } catch (error) {
         if (error.code === 11000) {
             throw new ErrorCurso(409, 'Este código de curso ya está registrado.', 'codigo');

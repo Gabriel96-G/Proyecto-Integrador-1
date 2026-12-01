@@ -73,3 +73,19 @@ Cada ruta base ofrece las siguientes operaciones:
 La API rechaza códigos o nombres repetidos. También conserva escuelas, estados y niveles asociados con carreras o cursos, e impide eliminar los estados y niveles iniciales del sistema.
 
 El archivo `pruebas.http` permite ejecutar las peticiones desde la extensión REST Client de VS Code.
+
+## Usuarios, carreras, áreas SEFIA y temáticas
+
+Estas rutas usan obtenerDb del mismo servidor, la base sgc, los ObjectId y la sesión de /api/sesion. No requieren otra conexión ni otro sistema de autenticación. Usuarios conserva Argon2id, como el inicio de sesión de Cursos.
+
+GET y POST: /api/usuarios, /api/carreras, /api/areas-sefia y /api/tematicas. PATCH /:id modifica un registro; PUT se conserva como alias. DELETE /:id permite eliminar usuarios, carreras y áreas si sus asociaciones lo permiten. Los errores incluyen mensaje y campos para señalar el dato inválido. Los códigos de áreas y temáticas se asignan en el servidor.
+
+Las pantallas se abren desde http://127.0.0.1:4000/pages/login.html para compartir la cookie del servidor. Una cuenta de base de datos de Atlas no es una cuenta de usuario de la aplicación.
+
+## Cambio y recuperación de contraseña
+
+POST /api/auth/cambiar-contrasena recibe contrasenaActual y nuevaContrasena con la sesión activa. POST /api/auth/recuperar recibe correo. POST /api/auth/restablecer recibe correo, codigo y nuevaContrasena.
+
+El código vence en 10 minutos, tiene cinco intentos y se consume una vez. Un cambio de contraseña conserva la sesión actual; una recuperación invalida las sesiones anteriores mediante la versión de credenciales.
+
+Configure SMTP_HOST, SMTP_PORT, SMTP_SECURE, SMTP_USER, SMTP_PASS y MAIL_FROM en el entorno. No guarde credenciales en archivos del repositorio. El sistema informa si el correo no está configurado, sin simular el envío.

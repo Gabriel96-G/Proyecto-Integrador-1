@@ -1,4 +1,6 @@
-(() => {
+(async () => {
+    await SGC.Datos.preparar();
+    if (!SGC.Sesion.comprobar()) return;
     const { elemento, aviso, fallo, errores, limpiar, editar, estadoListado } = SGC.UI;
     const formulario = document.getElementById('usuario-form');
     if (!formulario) {
@@ -145,7 +147,7 @@
     });
 
     function ajustarContrasena() {
-        const tieneContrasena = typeof actual.contrasena === 'string' && actual.contrasena.length > 0;
+        const tieneContrasena = Boolean(actual.id);
         control('clave').required = !tieneContrasena;
         SGC.Idioma.texto(document.querySelector('label[for="clave"]'), tieneContrasena ? 'Contraseña' : 'Contraseña *');
         SGC.Idioma.texto(document.getElementById('clave-ayuda'), tieneContrasena
@@ -161,6 +163,10 @@
             actual = registros.find(u => u.id === id);
             if (!actual) throw new Error('No se encontró el usuario solicitado. Vuelva al listado.');
             nombres.forEach(nombre => { control(nombre).value = actual[nombre] || ''; });
+            if (!actual.primerApellido) {
+                control('primerApellido').required = false;
+                document.querySelector('label[for="primerApellido"] [aria-hidden="true"]').hidden = true;
+            }
             // Las cuentas creadas antes de agregar el estado se consideran activas.
             control('estado').value = actual.estado === 'inactivo' ? 'inactivo' : 'activo';
             imagen = /^data:image\/(png|jpeg|webp);base64,/.test(actual.imagen || '') ? actual.imagen : '';
@@ -233,7 +239,7 @@
             entrada.estado = control('estado').value;
             const clave = control('clave').value;
             const campos = SGC.Validacion.usuario(entrada, SGC.Datos.leer('usuarios'), clave);
-            if (actual && !actual.contrasena && !clave) campos.clave = 'Ingrese una contraseña para guardar los cambios.';
+            if (actual && !actual.primerApellido && !entrada.primerApellido) delete campos.primerApellido;
             if (!campos.estado && actual && String(sesion.id) === String(actual.id) && entrada.estado !== 'activo') {
                 campos.estado = 'No puede desactivar su propia cuenta.';
             }
@@ -242,13 +248,13 @@
             if (!errores(formulario, campos)) return;
             guardar.disabled = true;
             SGC.Idioma.texto(guardar, 'Guardando…');
-            entrada.contrasena = clave || actual.contrasena;
+            if (clave) entrada.contrasena = clave;
             entrada.imagen = imagen;
             const registro = await SGC.Datos.guardar('usuarios', entrada);
             // Si cambia su propio rol, la sesión también debe reflejarlo.
             if (String(sesion.id) === String(registro.id)) {
                 sessionStorage.setItem('usuarioActual', JSON.stringify({
-                    id: registro.id, nombre: registro.nombre, correo: registro.correo, rol: registro.rol
+                    origen: 'api', id: registro.id, nombre: registro.nombre, correo: registro.correo, rol: registro.rol
                 }));
                 permitido = registro.rol === 'administrador';
             }
@@ -272,7 +278,7 @@
             mostrarMensajeExito(permitido
                 ? (modificando ? 'El usuario se modificó con éxito.' : 'El usuario se guardó con éxito.')
                 : 'El rol se actualizó. Esta cuenta ya no tiene permiso para administrar usuarios.', 'usuarios.html');
-        } catch (error) { fallo(error); }
+        } catch (error) { if (error.campos) errores(formulario, error.campos); else fallo(error); }
         finally { guardar.disabled = !permitido; SGC.Idioma.texto(guardar, textoBoton); }
     });
-})();
+})().catch(SGC.Datos.mostrarFallo);

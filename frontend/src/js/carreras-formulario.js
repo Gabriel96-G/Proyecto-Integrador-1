@@ -1,4 +1,6 @@
-(() => {
+(async () => {
+    await SGC.Datos.preparar();
+    if (!SGC.Sesion.comprobar()) return;
     const { elemento, aviso, fallo, errores, limpiar } = SGC.UI;
     const formulario = document.getElementById('catalogo-form');
     const guardar = document.getElementById('guardar');
@@ -74,7 +76,7 @@
             guardado = true;
             mostrarMensajeExito(modificando ? 'La carrera se modificó con éxito.' :
                 'La carrera se guardó con éxito.', 'carreras-listado.html');
-        } catch (error) { fallo(error); }
+        } catch (error) { if (error.campos) errores(formulario, error.campos); else fallo(error); }
         finally { guardando = false; ajustarGuardar(); }
     });
-})();
+})().catch(SGC.Datos.mostrarFallo);
