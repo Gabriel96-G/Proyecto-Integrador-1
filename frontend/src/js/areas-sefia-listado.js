@@ -44,7 +44,11 @@
                 if (area.id) {
                     const editar = SGC.UI.editar('areas-sefia-formulario.html', area.id);
                     SGC.Idioma.atributo(editar, 'aria-label', 'Editar área ' + area.nombre);
-                    acciones.append(editar);
+                    const eliminar = SGC.UI.elemento('button', 'btn btn-outline-danger btn-sm', 'Eliminar', true);
+                    eliminar.type = 'button';
+                    SGC.Idioma.atributo(eliminar, 'aria-label', 'Eliminar área ' + area.nombre);
+                    eliminar.addEventListener('click', () => solicitarEliminacion(area.id));
+                    acciones.append(editar, eliminar);
                 } else SGC.Idioma.texto(acciones, 'Sin identificador');
                 fila.append(
                     SGC.UI.elemento('td', 'tabla__codigo', area.codigo),

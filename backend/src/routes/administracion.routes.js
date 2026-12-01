@@ -126,7 +126,7 @@ for (const [ruta, coleccion] of Object.entries(recursos)) {
         }
         res.status(anterior ? 200 : 201).json(publico({ ...anterior, ...dato }));
     });
-    if (coleccion === 'areasSEFIA' || coleccion === 'tematicas') continue;
+    if (coleccion === 'tematicas') continue;
     router.delete('/' + ruta + '/:id', administrador, async (req, res) => {
         const db = await obtenerDb();
         const _id = identificador(req.params.id);

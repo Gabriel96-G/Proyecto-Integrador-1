@@ -72,4 +72,4 @@ Rutas: GET/POST /api/usuarios, GET/PATCH/PUT/DELETE /api/usuarios/:id. Se requie
 
 Carreras, áreas SEFIA y temáticas usan la conexión existente a sgc. Carreras conserva escuelaId como ObjectId y los cursos consumen carreraIds, areaSefiaId y tematicaId. Los formularios muestran el catálogo compartido y los datos persisten al recargar.
 
-Rutas: GET/POST /api/carreras, /api/areas-sefia y /api/tematicas; GET/PATCH/PUT con /:id. La eliminación de áreas se entrega en HU-32 sobre esta migración. Las cuentas y las contraseñas conservan el formato y la sesión de la API del equipo.
+Rutas: GET/POST /api/carreras, /api/areas-sefia y /api/tematicas; GET/PATCH/PUT con /:id. HU-32 habilita DELETE /api/areas-sefia/:id: elimina un área libre con confirmación y rechaza con 409 las áreas asociadas a cursos. La baja se coordina mediante una transacción con las escrituras de Cursos. Las cuentas y las contraseñas conservan el formato y la sesión de la API del equipo.
