@@ -9,12 +9,12 @@ const colecciones = [
 ];
 
 const estadosIniciales = [
-    { codigo: 'DES', claveSistema: 'enDesarrollo', nombre: 'En desarrollo' },
-    { codigo: 'PRO', claveSistema: 'enProduccion', nombre: 'En producción' },
-    { codigo: 'INA', claveSistema: 'inactivo', nombre: 'Inactivo' }
+    { codigo: 'DES', claveSistema: 'enDesarrollo', nombre: 'En desarrollo', descripcion: 'Curso en proceso de elaboración.' },
+    { codigo: 'PRO', claveSistema: 'enProduccion', nombre: 'En producción', descripcion: 'Curso disponible en producción.' },
+    { codigo: 'INA', claveSistema: 'inactivo', nombre: 'Inactivo', descripcion: 'Curso fuera de uso.' }
 ];
 const nivelesIniciales = ['Básico', 'Intermedio', 'Avanzado', 'Certificación', 'Nivel variable'];
-const normalizar = (texto) => texto.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+const normalizar = texto => texto.trim().replace(/\s+/g, ' ').toLocaleLowerCase('es');
 
 async function asegurarColeccion(db, nombre) {
     try {
@@ -34,13 +34,20 @@ async function prepararCatalogos(db) {
     const ahora = new Date();
     for (const estado of estadosIniciales) {
         await estados.updateOne({ claveSistema: estado.claveSistema }, {
+            $set: {
+                codigoNormalizado: estado.codigo,
+                nombreNormalizado: normalizar(estado.nombre)
+            },
             $setOnInsert: {
                 ...estado,
-                nombreNormalizado: normalizar(estado.nombre),
                 creado: ahora,
                 actualizado: ahora
             }
         }, { upsert: true });
+        await estados.updateOne(
+            { claveSistema: estado.claveSistema, descripcion: { $exists: false } },
+            { $set: { descripcion: estado.descripcion } }
+        );
     }
 
     const niveles = db.collection('nivelesComplejidad');
@@ -50,11 +57,24 @@ async function prepararCatalogos(db) {
     for (const [indice, nombre] of nivelesIniciales.entries()) {
         const codigo = String(indice + 1);
         await niveles.updateOne({ codigo }, {
-            $setOnInsert: { nombre, nombreNormalizado: normalizar(nombre), creado: ahora, actualizado: ahora }
+            $set: { codigoNormalizado: codigo, nombreNormalizado: normalizar(nombre), esInicial: true },
+            $setOnInsert: {
+                nombre,
+                descripcion: 'Nivel de complejidad ' + nombre.toLocaleLowerCase('es') + '.',
+                creado: ahora,
+                actualizado: ahora
+            }
         }, { upsert: true });
+        await niveles.updateOne(
+            { codigo, descripcion: { $exists: false } },
+            { $set: { descripcion: 'Nivel de complejidad ' + nombre.toLocaleLowerCase('es') + '.' } }
+        );
     }
 
-    await Promise.all(['metodologiasAprendizaje', 'casasCertificadoras'].map(
+    await Promise.all([
+        'escuelas', 'estadosCurso', 'nivelesComplejidad',
+        'metodologiasAprendizaje', 'casasCertificadoras'
+    ].map(
         nombre => asegurarIndicesCatalogo(db.collection(nombre))
     ));
 

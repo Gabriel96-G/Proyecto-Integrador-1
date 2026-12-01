@@ -9,6 +9,7 @@ const referencias = {
     nivelComplejidadId: 'nivelesComplejidad',
     casaCertificadoraId: 'casasCertificadoras'
 };
+const coleccionesProtegidas = { escuelaId: 'escuelas', ...referencias };
 
 const textos = {
     nombrePowerCampus: 40,
@@ -227,12 +228,15 @@ async function guardarCurso(db, usuario, entrada, id) {
 
     try {
         await asegurarIndiceCodigo(cursos);
-        const referenciasProtegidas = ['metodologiaId', 'casaCertificadoraId'].filter(campo => datos[campo]);
+        const referenciasProtegidas = [
+            'escuelaId', 'estadoId', 'nivelComplejidadId',
+            'metodologiaId', 'casaCertificadoraId'
+        ].filter(campo => datos[campo]);
         const escribir = async session => {
             const opciones = session ? { session } : {};
             for (const campo of referenciasProtegidas) {
                 // Coordina el guardado de la referencia con la baja del catálogo.
-                const { matchedCount } = await db.collection(referencias[campo]).updateOne(
+                const { matchedCount } = await db.collection(coleccionesProtegidas[campo]).updateOne(
                     { _id: datos[campo] }, { $inc: { versionAsociaciones: 1 } }, opciones
                 );
                 if (!matchedCount) throw invalido(campo, 'La opción seleccionada ya no está disponible.');

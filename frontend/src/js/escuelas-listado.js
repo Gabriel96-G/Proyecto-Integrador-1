@@ -74,29 +74,11 @@ async function listarEscuelas() {
 }
 
 function prepararEliminacion(escuela) {
-    try {
-        const sesion = JSON.parse(sessionStorage.getItem("usuarioActual"));
-        const admin = sesion?.id && leer("usuarios").find(u => String(u.id) === String(sesion.id));
-        if (!admin || admin.rol !== "administrador" || (admin.estado && admin.estado !== "activo")) {
-            return avisar("Solo un administrador activo puede eliminar escuelas.");
-        }
-
-        const referencia = referenciaEscuela(escuela);
-        if (asociadas(leer("carreras"), referencia).length) {
-            return avisar("No se puede eliminar la escuela porque tiene carreras asociadas.");
-        }
-        if (asociadas(leer("cursos"), referencia).length) {
-            return avisar("No se puede eliminar la escuela porque tiene cursos asociados.");
-        }
-
-        pendiente = escuela;
-        aviso.hidden = true;
-        document.getElementById("escuela-elegida").textContent = escuela.codigo + " · " + escuela.nombre;
-        dialogo.returnValue = "";
-        dialogo.showModal();
-    } catch {
-        avisar("No se pudieron verificar los registros. No se eliminó ninguna escuela.");
-    }
+    pendiente = escuela;
+    aviso.hidden = true;
+    document.getElementById("escuela-elegida").textContent = escuela.codigo + " · " + escuela.nombre;
+    dialogo.returnValue = "";
+    dialogo.showModal();
 }
 
 dialogo.addEventListener("close", async () => {

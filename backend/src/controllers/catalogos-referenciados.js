@@ -13,17 +13,30 @@ function asegurarIndicesCatalogo(coleccion) {
     ));
 }
 
-function crearControladorCatalogo({ nombreColeccion, recurso, campoCurso, camposAdicionales = {} }) {
+function crearControladorCatalogo({
+    nombreColeccion,
+    recurso,
+    campoCurso,
+    camposAdicionales = {},
+    articulo = 'la',
+    codigoValido = codigo => /^\d+$/.test(codigo),
+    mensajeCodigo = 'Ingrese un código numérico válido.',
+    normalizarCodigoCatalogo = normalizarCodigo,
+    validarEliminacion
+}) {
+    const femenino = articulo === 'la';
     const campoReferencia = campoCurso + 'Id';
     const errores = {
-        codigo: 'Ingrese un código numérico válido.',
+        codigo: mensajeCodigo,
         nombre: 'El nombre es obligatorio.',
         ...camposAdicionales
     };
     const camposPublicos = Object.fromEntries(Object.keys(errores).map(campo => [campo, 1]));
-    const inexistente = 'La ' + recurso + ' seleccionada no existe.';
-    const idInvalido = 'El identificador de la ' + recurso + ' no es válido.';
-    const vinculada = 'No se puede eliminar la ' + recurso + ' porque está asociada a uno o más cursos.';
+    const inexistente = articulo[0].toUpperCase() + articulo.slice(1) + ' ' + recurso +
+        (femenino ? ' seleccionada' : ' seleccionado') + ' no existe.';
+    const idInvalido = 'El identificador de ' + articulo + ' ' + recurso + ' no es válido.';
+    const vinculada = 'No se puede eliminar ' + articulo + ' ' + recurso + ' porque está ' +
+        (femenino ? 'asociada' : 'asociado') + ' a uno o más cursos.';
 
     function presentar(registro) {
         const datos = Object.fromEntries(Object.keys(camposPublicos).map(campo => [campo, registro[campo]]));
@@ -42,9 +55,10 @@ function crearControladorCatalogo({ nombreColeccion, recurso, campoCurso, campos
         const valor = req.params.id;
         const filtros = [];
         if (ObjectId.isValid(valor)) filtros.push({ _id: new ObjectId(valor) });
+        const codigo = normalizarCodigoCatalogo(valor);
+        if (codigo) filtros.push({ codigoNormalizado: codigo });
         if (/^\d+$/.test(valor)) {
-            const codigo = normalizarCodigo(valor);
-            filtros.push({ codigoNormalizado: codigo }, { codigo: new RegExp('^0*' + codigo + '$') });
+            filtros.push({ codigo: new RegExp('^0*' + normalizarCodigo(valor) + '$') });
             if (Number.isSafeInteger(Number(codigo))) filtros.push({ codigo: Number(codigo) });
         }
         const registro = filtros.length && await db.collection(nombreColeccion)
@@ -62,7 +76,7 @@ function crearControladorCatalogo({ nombreColeccion, recurso, campoCurso, campos
         for (const [campo, mensaje] of Object.entries(errores)) {
             const valor = req.body?.[campo];
             const texto = typeof valor === 'string' ? valor.trim() : '';
-            if (!texto || (campo === 'codigo' && !/^\d+$/.test(texto))) {
+            if (!texto || (campo === 'codigo' && !codigoValido(texto))) {
                 return res.status(400).json({ mensaje, campo });
             }
             campos[campo] = texto;
@@ -73,13 +87,13 @@ function crearControladorCatalogo({ nombreColeccion, recurso, campoCurso, campos
         await asegurarIndicesCatalogo(coleccion);
         const datos = {
             ...campos,
-            codigoNormalizado: normalizarCodigo(campos.codigo),
+            codigoNormalizado: normalizarCodigoCatalogo(campos.codigo),
             nombreNormalizado: normalizarNombre(campos.nombre),
             actualizado: new Date()
         };
         const duplicado = campo => res.status(409).json({
             campo,
-            mensaje: 'Ya existe una ' + recurso + ' con este ' + (campo === 'codigo' ? 'código.' : 'nombre.')
+            mensaje: 'Ya existe ' + articulo + ' ' + recurso + ' con este ' + (campo === 'codigo' ? 'código.' : 'nombre.')
         });
 
         const filtrarId = id ? { _id: { $ne: new ObjectId(id) } } : {};
@@ -87,7 +101,7 @@ function crearControladorCatalogo({ nombreColeccion, recurso, campoCurso, campos
             ...filtrarId,
             $or: [{ codigoNormalizado: { $exists: false } }, { nombreNormalizado: { $exists: false } }]
         }, { projection: camposPublicos }).toArray();
-        if (anteriores.some(registro => normalizarCodigo(registro.codigo) === datos.codigoNormalizado)) {
+        if (anteriores.some(registro => normalizarCodigoCatalogo(registro.codigo) === datos.codigoNormalizado)) {
             return duplicado('codigo');
         }
         if (anteriores.some(registro => normalizarNombre(registro.nombre ?? '') === datos.nombreNormalizado)) {
@@ -129,6 +143,11 @@ function crearControladorCatalogo({ nombreColeccion, recurso, campoCurso, campos
                     ]
                 }, { session, projection: { _id: 1 } });
                 if (curso) throw enUso;
+                const motivo = await validarEliminacion?.({ db, registro: anterior, referencias, session });
+                if (motivo) {
+                    enUso.message = motivo;
+                    throw enUso;
+                }
                 return anterior;
             }));
             if (!registro) return res.status(404).json({ mensaje: inexistente });
