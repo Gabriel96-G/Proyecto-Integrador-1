@@ -4,6 +4,10 @@ function esEditorCursos(usuario) {
     return ['administrador', 'desarrollo', 'director'].includes(usuario.rol);
 }
 
+function esRevisorCursos(usuario) {
+    return ['administrador', 'desarrollo'].includes(usuario.rol);
+}
+
 function borradoresPermitidos(usuario) {
     return {
         $or: [
@@ -52,4 +56,4 @@ async function alcanceCursos(db, usuario) {
     };
 }
 
-module.exports = { alcanceCursos, alcanceEdicionCursos, escuelasDelDirector, esEditorCursos };
+module.exports = { alcanceCursos, alcanceEdicionCursos, escuelasDelDirector, esEditorCursos, esRevisorCursos };

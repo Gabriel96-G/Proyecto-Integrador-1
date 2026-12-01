@@ -44,6 +44,7 @@ SGC.Api = (() => {
             );
             error.status = respuesta.status;
             error.campo = resultado?.campo;
+            error.errores = resultado?.errores;
             throw error;
         }
 

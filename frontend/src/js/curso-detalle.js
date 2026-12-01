@@ -19,6 +19,7 @@
     ],
     clasificacion: [
       ["Estado del curso", "estado"],
+      ["Estado de elaboración", "estadoElaboracion"],
       ["Área S.E.F.I.A", "areaSefia"],
       ["Temática", "tematica"],
       ["Metodología de aprendizaje", "metodologia"],
@@ -127,6 +128,9 @@
       return formatearFecha(valor);
     }
 
+    if (propiedad === "estadoElaboracion") {
+      return SGC.CursosDatos.etapaTexto(valor) ?? valor;
+    }
     if (propiedad === "escuela") {
       return obtenerNombreCatalogo(valor, escuelas);
     }
@@ -232,7 +236,8 @@
       const curso = SGC.CursosDatos.desdeApi(registro);
       catalogosApi = await SGC.Api.pedir("cursos/catalogos");
       const { escuelas, escuelasEditables } = catalogosApi;
-      editarCurso.hidden = !escuelasEditables.includes(curso.escuela);
+      editarCurso.hidden = curso.estadoElaboracion === "pendienteRevision" ||
+        !escuelasEditables.includes(curso.escuela);
       mostrarDetalle(curso, escuelas);
       panel.hidden = false;
     } catch (error) {
