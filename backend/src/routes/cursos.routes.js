@@ -1,6 +1,6 @@
 const express = require('express');
 const { exigirUsuario } = require('../usuario-autenticado');
-const { listar, consultar, catalogos, guardar, enviar } = require('../controllers/cursos.controller');
+const { listar, consultar, catalogos, guardar, enviar, corregir, aprobar } = require('../controllers/cursos.controller');
 
 const router = express.Router();
 
@@ -11,5 +11,7 @@ router.get('/:id', exigirUsuario, consultar);
 router.patch('/:id', exigirUsuario, guardar);
 
 router.post('/:id/enviar', exigirUsuario, enviar);
+router.patch('/:id/corregir', exigirUsuario, corregir);
+router.post('/:id/aprobar', exigirUsuario, aprobar);
 
 module.exports = router;

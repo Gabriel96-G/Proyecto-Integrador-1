@@ -6,14 +6,17 @@
   const aviso = document.getElementById("aviso-detalle");
   const nombreCurso = document.getElementById("nombre-curso");
   const editarCurso = document.getElementById("editar-curso");
+  const aprobarCurso = document.getElementById("aprobar-curso");
 
   const parametros = new URLSearchParams(window.location.search);
   const idCurso = parametros.get("id");
   let catalogosApi = {};
+  let actualizado;
 
   const secciones = {
     identificacion: [
       ["Escuela", "escuela"],
+      ["Carreras", "carreraIds"],
       ["Código", "codigo"],
       ["Nombre del curso", "nombre"],
     ],
@@ -62,6 +65,7 @@
     complementaria: [
       ["Metadata", "metadata"],
       ["Fecha de creación", "creado"],
+      ["Fecha de aprobación", "fechaAprobacion"],
       ["Última modificación", "actualizado"],
       ["Última modificación de metadata", "fechaModificacionMetadata"],
     ],
@@ -123,7 +127,7 @@
     }
 
     if (
-      ["creado", "actualizado", "fechaModificacionMetadata"].includes(propiedad)
+      ["creado", "actualizado", "fechaAprobacion", "fechaModificacionMetadata"].includes(propiedad)
     ) {
       return formatearFecha(valor);
     }
@@ -133,6 +137,12 @@
     }
     if (propiedad === "escuela") {
       return obtenerNombreCatalogo(valor, escuelas);
+    }
+
+    if (propiedad === "carreraIds") {
+      return valor.length
+        ? valor.map((referencia) => obtenerNombreCatalogo(referencia, catalogosApi.carreras ?? [])).join(", ")
+        : "Sin registrar";
     }
 
     if (clavesCatalogos[propiedad]) {
@@ -160,6 +170,7 @@
     const descripcion = document.createElement("dd");
     const original = curso[propiedad];
     if (
+      propiedad === "estadoElaboracion" ||
       original === undefined ||
       original === null ||
       original === "" ||
@@ -168,7 +179,7 @@
     ) {
       SGC.Idioma.texto(descripcion, valor);
     } else if (
-      ["creado", "actualizado", "fechaModificacionMetadata"].includes(propiedad)
+      ["creado", "actualizado", "fechaAprobacion", "fechaModificacionMetadata"].includes(propiedad)
     ) {
       if (Number.isNaN(new Date(original).getTime()))
         SGC.Idioma.texto(descripcion, "Fecha no disponible");
@@ -210,8 +221,6 @@
       mostrarSeccion(nombre, campos, curso, escuelas);
     });
 
-    editarCurso.href = `curso-formulario.html?id=${encodeURIComponent(curso.id)}`;
-
     contenido.hidden = false;
   }
 
@@ -234,10 +243,18 @@
         `cursos/${encodeURIComponent(idCurso)}`,
       );
       const curso = SGC.CursosDatos.desdeApi(registro);
+      actualizado = curso.actualizado;
       catalogosApi = await SGC.Api.pedir("cursos/catalogos");
       const { escuelas, escuelasEditables } = catalogosApi;
-      editarCurso.hidden = curso.estadoElaboracion === "pendienteRevision" ||
-        !escuelasEditables.includes(curso.escuela);
+      const pendiente = curso.estadoElaboracion === "pendienteRevision";
+      const revisor = SGC.CursosDatos.esRevisor(sesion.rol);
+      editarCurso.hidden = pendiente ? !revisor : !escuelasEditables.includes(curso.escuela);
+      editarCurso.href = `curso-formulario.html?id=${encodeURIComponent(curso.id)}`;
+      if (pendiente && revisor) {
+        editarCurso.href += "&revision=corregir";
+        SGC.Idioma.texto(editarCurso, "Corregir curso");
+      }
+      aprobarCurso.hidden = !pendiente || !revisor;
       mostrarDetalle(curso, escuelas);
       panel.hidden = false;
     } catch (error) {
@@ -251,6 +268,23 @@
       panel.hidden = false;
     }
   }
+
+  aprobarCurso.addEventListener("click", async () => {
+    if (!window.confirm(SGC.Idioma.t("confirmarAprobacionCurso"))) return;
+    aprobarCurso.disabled = true;
+    try {
+      await SGC.Api.pedir(`cursos/${encodeURIComponent(idCurso)}/aprobar`, "POST", { actualizado });
+      window.location.assign("cursos.html?revision=aprobados");
+    } catch (error) {
+      if (error.status === 401) {
+        window.location.replace("login.html");
+        return;
+      }
+      const errores = Object.values(error.errores ?? {});
+      mostrarAviso([error.message, ...errores].join(" "));
+      aprobarCurso.disabled = false;
+    }
+  });
 
   iniciar();
 })();

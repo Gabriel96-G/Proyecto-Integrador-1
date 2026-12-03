@@ -11,6 +11,7 @@
   const idCurso = parametros.get("id");
 
   let cursoActual = null;
+  let corrigiendo = false;
   let catalogosApi = {};
   let escuelas = [];
   let formularioListo = false;
@@ -179,6 +180,10 @@
       : "Cursos / Nuevo registro");
 
     SGC.Idioma.texto(guardar, modificando ? "Guardar cambios" : "Guardar curso");
+    if (corrigiendo) {
+      SGC.Idioma.texto(campo("titulo"), "Corregir curso");
+      SGC.Idioma.texto(campo("ruta"), "Cursos / Corrección");
+    }
   }
 
   function cargarCurso(curso) {
@@ -216,14 +221,15 @@
   function ajustarControles() {
     const etapa = cursoActual?.estadoElaboracion;
     const pendiente = etapa === "pendienteRevision";
-    guardar.disabled = !formularioListo || guardando || pendiente;
-    guardar.hidden = pendiente;
+    const soloLectura = pendiente && !corrigiendo;
+    guardar.disabled = !formularioListo || guardando || soloLectura;
+    guardar.hidden = soloLectura;
     botonBorrador.disabled = guardar.disabled;
     botonBorrador.hidden = pendiente || etapa === "aprobado";
     botonEnviar.disabled = guardar.disabled;
     botonEnviar.hidden = !cursoActual || !["borrador", "registrado"].includes(etapa ?? "registrado");
-    campo("estado").disabled = !cursoActual || pendiente;
-    if (pendiente) {
+    campo("estado").disabled = !cursoActual || soloLectura;
+    if (soloLectura) {
       formulario.querySelectorAll("input, select, textarea").forEach(control => { control.disabled = true; });
     }
     const estado = campo("estado-elaboracion");
@@ -242,6 +248,10 @@
         if (!escuelas.some((escuela) => escuela.id === registro.escuelaId)) {
           throw new Error("No tiene permiso para modificar este curso.");
         }
+        const sesion = JSON.parse(sessionStorage.getItem("usuarioActual") || "null");
+        corrigiendo = parametros.get("revision") === "corregir" &&
+          registro.estadoElaboracion === "pendienteRevision" &&
+          SGC.CursosDatos.esRevisor(sesion?.rol);
         cursoActual = SGC.CursosDatos.desdeApi(registro);
         cargarCurso(cursoActual);
       }
@@ -276,7 +286,7 @@
     ajustarControles();
     try {
       const modificando = Boolean(cursoActual);
-      cursoActual = await SGC.CursosDatos.guardarApi(datos, borrador, enviarRevision);
+      cursoActual = await SGC.CursosDatos.guardarApi(datos, borrador, enviarRevision, corrigiendo);
       const url = new URL(window.location.href);
       url.searchParams.set("id", cursoActual.id);
       window.history.replaceState(null, "", url);
