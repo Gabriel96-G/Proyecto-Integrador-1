@@ -11,6 +11,7 @@
     "node": ">=20"
   },
   "dependencies": {
+    "@google/genai": "2.32.0",
     "argon2": "^0.45.2",
     "cors": "^2.8.5",
     "express": "^5.1.0",
