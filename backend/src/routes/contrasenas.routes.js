@@ -31,9 +31,14 @@ router.post('/cambiar-contrasena', exigirUsuario, async (req, res) => {
     res.json({ mensaje: 'La contraseña se actualizó correctamente.' });
 });
 router.post('/recuperar', limitar, async (req, res) => {
-    if (!process.env.SMTP_HOST || !process.env.MAIL_FROM) throw error(503, 'El servicio de correo no está configurado. Contacte al administrador.');
+    const correo = texto(req.body, 'correo').toLowerCase();
+    const enTerminal = process.env.NODE_ENV === 'development' &&
+        process.env.SGC_RECUPERACION_TERMINAL === '1' &&
+        correo === 'prueba@ucenfotec.ac.cr' &&
+        ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress);
+    if (!enTerminal && (!process.env.SMTP_HOST || !process.env.MAIL_FROM)) throw error(503, 'El servicio de correo no está configurado. Contacte al administrador.');
     const db = await obtenerDb();
-    const usuario = await db.collection('usuarios').findOne({ correo: texto(req.body, 'correo').toLowerCase(), estado: 'activo' });
+    const usuario = await db.collection('usuarios').findOne({ correo, estado: 'activo' });
     if (usuario) {
         const recuperaciones = db.collection('recuperaciones');
         await recuperaciones.createIndex({ vence: 1 }, { expireAfterSeconds: 0 });
@@ -49,7 +54,9 @@ router.post('/recuperar', limitar, async (req, res) => {
             } else {
                 disponible = (await recuperaciones.replaceOne({ _id: usuario._id, codigoHash: anterior.codigoHash, creado: anterior.creado }, solicitud)).modifiedCount > 0;
             }
-            if (disponible) {
+            if (disponible && enTerminal) {
+                console.log('[SGC local] Código de recuperación de prueba: ' + codigo + ' (vence en 10 minutos).');
+            } else if (disponible) {
                 const transporte = nodemailer.createTransport({ host: process.env.SMTP_HOST, port: Number(process.env.SMTP_PORT || 587), secure: process.env.SMTP_SECURE === 'true',
                     ...(process.env.SMTP_USER ? { auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } } : {}) });
                 try {
@@ -62,7 +69,9 @@ router.post('/recuperar', limitar, async (req, res) => {
             }
         }
     }
-    res.json({ mensaje: 'Si el correo está registrado y activo, recibirá un código de un solo uso. Revise su bandeja de entrada.' });
+    res.json({ mensaje: enTerminal
+        ? 'Revise la terminal de la API. Si ya pidió un código, espere un minuto antes de solicitar otro.'
+        : 'Si el correo está registrado y activo, recibirá un código de un solo uso. Revise su bandeja de entrada.' });
 });
 router.post('/restablecer', limitar, async (req, res) => {
     if (!claveValida(req.body?.nuevaContrasena)) throw error(400, 'Use de 8 a 15 caracteres con mayúscula, minúscula y número.');
