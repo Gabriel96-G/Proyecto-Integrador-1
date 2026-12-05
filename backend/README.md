@@ -89,3 +89,19 @@ POST /api/auth/cambiar-contrasena recibe contrasenaActual y nuevaContrasena con 
 El código vence en 10 minutos, tiene cinco intentos y se consume una vez. Un cambio de contraseña conserva la sesión actual; una recuperación invalida las sesiones anteriores mediante la versión de credenciales.
 
 Configure SMTP_HOST, SMTP_PORT, SMTP_SECURE, SMTP_USER, SMTP_PASS y MAIL_FROM en el entorno. No guarde credenciales en archivos del repositorio. El sistema informa si el correo no está configurado, sin simular el envío.
+
+### Sugerencias de descripción con Gemini (HU-57)
+
+Como en el laboratorio 16, el frontend llama a `POST /api/sugerencias` y únicamente el
+backend consulta a Gemini. Administración puede solicitar sugerencias para las descripciones
+de Estados del curso y Niveles de complejidad. Usar una sugerencia modifica el formulario;
+el registro se guarda con el botón habitual. Descartarla o recibir un error conserva el texto.
+
+Desde la raíz, ejecute `npm.cmd ci --prefix backend`. Cree `backend/.env.local` (ignorado
+por Git) y defina `GEMINI_API_KEY` y `GEMINI_MODELO` con los valores que funcionan en el
+laboratorio de biblioteca. Conserve las variables existentes de sesión y MongoDB en `backend/.env`.
+Inicie desde la raíz con:
+
+```powershell
+node --env-file=backend/.env --env-file=backend/.env.local backend/src/app.js
+```

@@ -2,6 +2,16 @@ window.SGC = window.SGC || {};
 
 // Orden de los textos: [español, inglés].
 SGC.Traducciones = {
+    sugerirMejora: ["Sugerir mejora", "Suggest improvement"],
+    usarSugerencia: ["Usar sugerencia", "Use suggestion"],
+    descartarSugerencia: ["Descartar", "Discard"],
+    consultandoGemini: ["Consultando a Gemini…", "Asking Gemini…"],
+    resultadoGemini: ["Sugerencia de Gemini:", "Gemini suggestion:"],
+    largoTextoGemini: ["Escriba entre 1 y 2000 caracteres para solicitar una sugerencia.", "Enter 1 to 2000 characters to request a suggestion."],
+    errorTextoGemini: ["No se pudo obtener la sugerencia. Inténtelo de nuevo.", "Could not get a suggestion. Please try again."],
+    cuotaGemini: ["Se alcanzó la cuota de Gemini. Inténtelo más tarde.", "Gemini quota reached. Please try again later."],
+    sinConfigGemini: ["El servicio de sugerencias no está configurado.", "The suggestion service is not configured."],
+    sinPermisoGemini: ["Solo Administración puede solicitar esta sugerencia.", "Only administrators can request this suggestion."],
     politicaClaveSprint5: ["Use de 8 a 15 caracteres con mayúscula, minúscula y número.","Use 8 to 15 characters with uppercase, lowercase and a number."],
     introduzcaCodigoRecuperacion: ["Ingrese el código recibido y su nueva contraseña.","Enter the code you received and your new password."],
     codigoRecuperacion: ["Código de recuperación","Recovery code"],
