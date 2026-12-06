@@ -2,6 +2,13 @@ window.SGC = window.SGC || {};
 
 // Orden de los textos: [español, inglés].
 SGC.Traducciones = {
+    historialInactivos: ["Historial de cursos inactivos", "Inactive course history"],
+    desactivarCurso: ["Desactivar curso", "Deactivate course"],
+    confirmarDesactivarCurso: ["¿Desea desactivar «{nombre}»? Podrá consultarlo en el historial.", "Deactivate “{nombre}”? You can still view it in the history."],
+    cursoDesactivado: ["El curso se desactivó correctamente.", "The course was deactivated."],
+    sinCursosInactivos: ["No hay cursos inactivos.", "There are no inactive courses."],
+    cursoInactivoLectura: ["El curso inactivo es de solo lectura.", "The inactive course is read-only."],
+    cursoYaInactivo: ["El curso ya está inactivo.", "The course is already inactive."],
     sugerirMejora: ["Sugerir mejora", "Suggest improvement"],
     usarSugerencia: ["Usar sugerencia", "Use suggestion"],
     descartarSugerencia: ["Descartar", "Discard"],

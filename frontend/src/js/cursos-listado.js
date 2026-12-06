@@ -18,6 +18,8 @@
   const catalogosFiltros = new Map();
   const pendientes = new URLSearchParams(location.search).get("revision") === "pendientes";
   const enlaceRevision = document.getElementById("enlace-revision");
+  const historial = new URLSearchParams(location.search).get("vista") === "historial";
+  const enlaceHistorial = document.getElementById("enlace-historial");
   let ultimaCarga = 0;
 
   function cargarFiltro(control, registros, textoTodas, textoNoDisponible) {
@@ -126,7 +128,7 @@
       vacio,
       hayFiltros
         ? "No se encontraron coincidencias."
-        : pendientes ? "No hay cursos pendientes de revisión." : "No hay cursos registrados todavía.",
+        : historial ? "No hay cursos inactivos." : pendientes ? "No hay cursos pendientes de revisión." : "No hay cursos registrados todavía.",
     );
 
     cursos.forEach((curso) => {
@@ -178,7 +180,7 @@
       const enlaces = document.createElement("div");
       enlaces.className = "tabla__acciones";
       enlaces.append(consultar);
-      if (curso.estadoElaboracion !== "pendienteRevision" && escuelasEditables.has(curso.escuela)) {
+      if (!historial && curso.estadoElaboracion !== "pendienteRevision" && escuelasEditables.has(curso.escuela)) {
         enlaces.append(editar);
       }
       acciones.append(enlaces);
@@ -204,7 +206,14 @@
       }
 
       enlaceRevision.hidden = !["desarrollo", "administrador"].includes(sesion.rol);
-      if (pendientes) {
+      enlaceHistorial.hidden = enlaceRevision.hidden;
+      if (historial) {
+        SGC.Idioma.texto(document.getElementById("titulo-listado"), "Historial de cursos inactivos");
+        SGC.Idioma.texto(enlaceHistorial, "Volver al listado");
+        enlaceHistorial.href = "cursos.html";
+        filtroEstado.closest("div").hidden = true;
+      }
+      if (pendientes && !historial) {
         SGC.Idioma.texto(document.getElementById("titulo-listado"), "Pendientes de revisión");
         SGC.Idioma.texto(enlaceRevision, "Volver al listado");
         enlaceRevision.href = "cursos.html";
@@ -219,8 +228,11 @@
         desde: filtroDesde.value,
         hasta: filtroHasta.value,
       });
+      if (historial) {
+        parametros.delete("estadoId");
+      }
       const [registros, catalogos] = await Promise.all([
-        SGC.Api.pedir("cursos?" + parametros + (pendientes ? "&revision=pendientes" : "")),
+        SGC.Api.pedir("cursos?" + parametros + (historial ? "&vista=historial" : pendientes ? "&revision=pendientes" : "")),
         SGC.Api.pedir("cursos/catalogos"),
       ]);
       if (carga !== ultimaCarga) return;
@@ -229,7 +241,7 @@
       const estados = catalogos.estadosCurso;
       cargarFiltro(
         filtroEstado,
-        estados,
+        estados.filter(e => e.claveSistema !== "inactivo"),
         "Todos los estados",
         "Estado no disponible",
       );

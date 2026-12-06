@@ -213,6 +213,7 @@
                     <!-- Acciones -->
                     <div class="formulario__acciones">
 
+                        <button type="button" id="desactivar-curso" class="boton boton--secundario" data-i18n="desactivarCurso" hidden>Desactivar curso</button>
                         <a class="boton boton--principal" id="editar-curso" href="cursos.html" data-i18n="modificarCurso">
                             Modificar curso
                         </a>
@@ -229,6 +230,15 @@
             <a class="enlace-accion" href="cursos.html" data-i18n="volverACursos">
                 ‹ Volver a cursos
             </a>
+
+            <dialog id="confirmar-baja" class="mensaje-exito" aria-labelledby="titulo-baja" aria-describedby="pregunta-baja">
+                <h2 id="titulo-baja" data-i18n="desactivarCurso">Desactivar curso</h2>
+                <p id="pregunta-baja"></p>
+                <form method="dialog" class="acciones">
+                    <button type="submit" value="cancelar" class="boton boton--secundario" autofocus data-i18n="cancelar">Cancelar</button>
+                    <button type="submit" value="desactivar" class="boton boton--principal" data-i18n="desactivarCurso">Desactivar curso</button>
+                </form>
+            </dialog>
 
         </main>
     </div>

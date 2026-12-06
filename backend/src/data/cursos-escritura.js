@@ -251,6 +251,11 @@ async function guardarCurso(db, usuario, entrada, id, { enviarRevision = false }
     if (usuario.rol === 'director' && !alcance.escuelaId.$in.some(id => id.equals(datos.escuelaId))) {
         throw new ErrorCurso(403, 'Solo puede guardar cursos de las escuelas a su cargo.', 'escuelaId');
     }
+    if (anterior) {
+        const inactivo = await db.collection('estadosCurso').findOne({ claveSistema: 'inactivo' }, { projection: { _id: 1 } });
+        if (inactivo?._id.equals(anterior.estadoId)) throw new ErrorCurso(409, 'El curso inactivo es de solo lectura.');
+        if (inactivo?._id.equals(datos.estadoId)) throw invalido('estadoId', 'Utilice la acción Desactivar curso.');
+    }
     const faseAnterior = anterior?.estadoElaboracion;
     if (enviarRevision && (!anterior || !['borrador', 'registrado'].includes(faseAnterior ?? 'registrado'))) {
         throw new ErrorCurso(409, 'Solo puede enviar a revisión cursos en borrador o registrados.');
