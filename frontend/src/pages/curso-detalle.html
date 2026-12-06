@@ -235,6 +235,15 @@
                 ‹ Volver a cursos
             </a>
 
+            <dialog id="confirmar-aprobacion" class="mensaje-exito" aria-labelledby="titulo-aprobacion" aria-describedby="pregunta-aprobacion">
+                <h2 id="titulo-aprobacion" data-i18n="aprobarCurso">Aprobar curso</h2>
+                <p id="pregunta-aprobacion" data-i18n="confirmarAprobacionCurso">¿Confirma la aprobación de este curso?</p>
+                <form method="dialog" class="acciones">
+                    <button type="submit" value="cancelar" class="boton boton--secundario" autofocus data-i18n="cancelar">Cancelar</button>
+                    <button type="submit" value="aprobar" class="boton boton--principal" data-i18n="aprobarCurso">Aprobar curso</button>
+                </form>
+            </dialog>
+
             <dialog id="confirmar-baja" class="mensaje-exito" aria-labelledby="titulo-baja" aria-describedby="pregunta-baja">
                 <h2 id="titulo-baja" data-i18n="desactivarCurso">Desactivar curso</h2>
                 <p id="pregunta-baja"></p>
