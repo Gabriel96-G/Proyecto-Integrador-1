@@ -695,6 +695,8 @@ SGC.Traducciones = {
     catalogosTematicasNuevoRegistro: ["Catálogos / Temáticas / Nuevo registro","Catalogs / Topics / New record"],
     volverATematicas: ["‹ Volver a temáticas","‹ Back to topics"],
 
+    confirmarEliminarTematica: ["¿Eliminar esta temática?", "Delete this topic?"],
+    registroConCursos: ["No se puede eliminar el registro porque tiene cursos asociados.", "This record cannot be deleted because it has associated courses."],
     tematicasSgc: ["Temáticas | SGC","Topics | SGC"],
     catalogosTematicas: ["Catálogos / Temáticas","Catalogs / Topics"],
     tematicasRegistradas: ["Temáticas registradas","Registered topics"],
