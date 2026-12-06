@@ -2,7 +2,7 @@ const { ObjectId } = require('mongodb');
 const { obtenerDb } = require('../db');
 const { alcanceCursos, escuelasDelDirector, esEditorCursos, esRevisorCursos } = require('../data/cursos-acceso');
 const { filtrosCursos } = require('../data/cursos-filtros');
-const { ErrorCurso, guardarCurso } = require('../data/cursos-escritura');
+const { ErrorCurso, guardarCurso, aprobarCurso } = require('../data/cursos-escritura');
 
 async function listar(req, res) {
     const db = await obtenerDb();
@@ -12,11 +12,12 @@ async function listar(req, res) {
     }
 
     const condiciones = [alcance, filtrosCursos(req.query)];
-    if (req.query.revision === 'pendientes') {
+    const revision = req.query.revision;
+    if (revision === 'pendientes' || revision === 'aprobados') {
         if (!esRevisorCursos(req.usuario)) {
             return res.status(403).json({ mensaje: 'No tiene permiso para consultar la lista de revisión.' });
         }
-        condiciones.push({ estadoElaboracion: 'pendienteRevision' });
+        condiciones.push({ estadoElaboracion: revision === 'pendientes' ? 'pendienteRevision' : 'aprobado' });
     }
     const historial = req.query.vista === 'historial';
     if (historial && !esRevisorCursos(req.usuario)) {
@@ -116,19 +117,29 @@ async function catalogos(req, res) {
 }
 
 async function guardar(req, res) {
-    return escribir(req, res, false);
+    return responderEscritura(res, req.method === 'POST' ? 201 : 200,
+        db => guardarCurso(db, req.usuario, req.body, req.params.id));
 }
 
 async function enviar(req, res) {
-    return escribir(req, res, true);
+    return responderEscritura(res, 200,
+        db => guardarCurso(db, req.usuario, req.body ?? {}, req.params.id, { enviarRevision: true }));
 }
 
-async function escribir(req, res, enviarRevision) {
+async function corregir(req, res) {
+    return responderEscritura(res, 200,
+        db => guardarCurso(db, req.usuario, req.body, req.params.id, { corregirRevision: true }));
+}
+
+async function aprobar(req, res) {
+    return responderEscritura(res, 200,
+        db => aprobarCurso(db, req.usuario, req.params.id, req.body?.actualizado));
+}
+
+async function responderEscritura(res, estado, escribir) {
     try {
-        const db = await obtenerDb();
-        const entrada = enviarRevision ? (req.body ?? {}) : req.body;
-        const curso = await guardarCurso(db, req.usuario, entrada, req.params.id, { enviarRevision });
-        res.status(req.method === 'POST' && !enviarRevision ? 201 : 200).json(curso);
+        const curso = await escribir(await obtenerDb());
+        res.status(estado).json(curso);
     } catch (error) {
         if (!(error instanceof ErrorCurso)) throw error;
         res.status(error.status).json({ mensaje: error.message, campo: error.campo, errores: error.errores });
@@ -161,4 +172,4 @@ async function desactivar(req, res) {
     res.json({ mensaje: 'El curso se desactivó correctamente.' });
 }
 
-module.exports = { listar, consultar, catalogos, guardar, enviar, desactivar };
+module.exports = { listar, consultar, catalogos, guardar, enviar, corregir, aprobar, desactivar };

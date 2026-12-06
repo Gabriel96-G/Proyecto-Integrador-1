@@ -16,9 +16,13 @@
   const filtroDesde = document.getElementById("filtro-desde");
   const filtroHasta = document.getElementById("filtro-hasta");
   const catalogosFiltros = new Map();
-  const pendientes = new URLSearchParams(location.search).get("revision") === "pendientes";
+  const consulta = new URLSearchParams(location.search);
+  const historial = consulta.get("vista") === "historial";
+  const revision = consulta.get("revision");
+  const pendientes = !historial && revision === "pendientes";
+  const aprobados = !historial && revision === "aprobados";
+  const enlaceAprobados = document.getElementById("enlace-aprobados");
   const enlaceRevision = document.getElementById("enlace-revision");
-  const historial = new URLSearchParams(location.search).get("vista") === "historial";
   const enlaceHistorial = document.getElementById("enlace-historial");
   let ultimaCarga = 0;
 
@@ -124,12 +128,11 @@
 
     listado.hidden = cursos.length === 0;
     vacio.hidden = cursos.length > 0;
-    SGC.Idioma.texto(
-      vacio,
-      hayFiltros
-        ? "No se encontraron coincidencias."
-        : historial ? "No hay cursos inactivos." : pendientes ? "No hay cursos pendientes de revisión." : "No hay cursos registrados todavía.",
-    );
+    let mensajeVacio = "No hay cursos registrados todavía.";
+    if (historial) mensajeVacio = "No hay cursos inactivos.";
+    if (pendientes) mensajeVacio = "No hay cursos pendientes de revisión.";
+    if (aprobados) mensajeVacio = "No hay cursos aprobados.";
+    SGC.Idioma.texto(vacio, hayFiltros ? "No se encontraron coincidencias." : mensajeVacio);
 
     cursos.forEach((curso) => {
       const fila = document.createElement("tr");
@@ -139,7 +142,7 @@
 
       const nombre = crearCelda(fila, curso.nombre);
       nombre.className = "tabla__nombre";
-      if (["borrador", "pendienteRevision"].includes(curso.estadoElaboracion)) {
+      if (["borrador", "pendienteRevision", "aprobado"].includes(curso.estadoElaboracion)) {
         nombre.append(document.createTextNode(" ("));
         const etapa = document.createElement("span");
         SGC.Idioma.texto(etapa, SGC.CursosDatos.etapaTexto(curso.estadoElaboracion));
@@ -205,18 +208,22 @@
         return;
       }
 
-      enlaceRevision.hidden = !["desarrollo", "administrador"].includes(sesion.rol);
-      enlaceHistorial.hidden = enlaceRevision.hidden;
+      const revisor = SGC.CursosDatos.esRevisor(sesion.rol);
+      enlaceRevision.hidden = !revisor;
+      enlaceAprobados.hidden = !revisor;
+      enlaceHistorial.hidden = !revisor;
+      const tituloListado = document.getElementById("titulo-listado");
       if (historial) {
-        SGC.Idioma.texto(document.getElementById("titulo-listado"), "Historial de cursos inactivos");
+        SGC.Idioma.texto(tituloListado, "Historial de cursos inactivos");
         SGC.Idioma.texto(enlaceHistorial, "Volver al listado");
         enlaceHistorial.href = "cursos.html";
         filtroEstado.closest("div").hidden = true;
-      }
-      if (pendientes && !historial) {
-        SGC.Idioma.texto(document.getElementById("titulo-listado"), "Pendientes de revisión");
-        SGC.Idioma.texto(enlaceRevision, "Volver al listado");
-        enlaceRevision.href = "cursos.html";
+      } else if (pendientes || aprobados) {
+        const titulo = pendientes ? "Pendientes de revisión" : "Cursos aprobados";
+        const enlace = pendientes ? enlaceRevision : enlaceAprobados;
+        SGC.Idioma.texto(tituloListado, titulo);
+        SGC.Idioma.texto(enlace, "Volver al listado");
+        enlace.href = "cursos.html";
       }
 
       const parametros = new URLSearchParams({
@@ -230,9 +237,12 @@
       });
       if (historial) {
         parametros.delete("estadoId");
+        parametros.set("vista", "historial");
+      } else if (pendientes || aprobados) {
+        parametros.set("revision", revision);
       }
       const [registros, catalogos] = await Promise.all([
-        SGC.Api.pedir("cursos?" + parametros + (historial ? "&vista=historial" : pendientes ? "&revision=pendientes" : "")),
+        SGC.Api.pedir("cursos?" + parametros),
         SGC.Api.pedir("cursos/catalogos"),
       ]);
       if (carga !== ultimaCarga) return;
@@ -278,11 +288,11 @@
           SGC.Datos.normalizar(curso.nombre).includes(criterio),
       );
       const hayFiltros =
-        Boolean(criterio) || Array.from(parametros.values()).some(Boolean);
+        Boolean(criterio) || Array.from(parametros).some(([clave, valor]) => clave !== "revision" && clave !== "vista" && valor);
       const escuelasEditables = new Set(catalogos.escuelasEditables);
       mostrarCursos(visibles, escuelas, estados, hayFiltros, escuelasEditables);
 
-      document.getElementById("nuevo-curso").hidden = sesion.rol === "vicerrectoria";
+      document.getElementById("nuevo-curso").hidden = pendientes || aprobados || sesion.rol === "vicerrectoria";
 
       panel.hidden = false;
     } catch (error) {

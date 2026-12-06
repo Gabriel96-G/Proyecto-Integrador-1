@@ -1,5 +1,6 @@
 const { ObjectId } = require('mongodb');
-const { esEditorCursos, alcanceEdicionCursos } = require('./cursos-acceso');
+const { esEditorCursos, esRevisorCursos, alcanceEdicionCursos } = require('./cursos-acceso');
+const { normalizar } = require('../seguridad-cuentas');
 
 const referencias = {
     estadoId: 'estadosCurso',
@@ -112,9 +113,9 @@ function leerDatos(entrada) {
     return datos;
 }
 
-async function validarCatalogos(db, datos, anterior) {
+async function validarCatalogos(db, datos, anterior, session) {
     const escuela = await db.collection('escuelas').findOne(
-        { _id: datos.escuelaId }, { projection: { _id: 1 } }
+        { _id: datos.escuelaId }, { session, projection: { _id: 1 } }
     );
     if (!escuela) throw invalido('escuelaId', 'Seleccione una escuela registrada.');
 
@@ -122,19 +123,19 @@ async function validarCatalogos(db, datos, anterior) {
         const ids = new Set(datos.carreraIds.map(String));
         const encontradas = await db.collection('carreras').countDocuments({
             _id: { $in: datos.carreraIds }, escuelaId: datos.escuelaId
-        });
+        }, { session });
         if (encontradas !== ids.size) {
             throw invalido('carreraIds', 'Seleccione únicamente carreras de la escuela elegida.');
         }
         datos.carreraIds = [...ids].map(id => new ObjectId(id));
     }
 
-    await Promise.all(Object.entries(referencias).map(async ([campo, coleccion]) => {
+    for (const [campo, coleccion] of Object.entries(referencias)) {
         const valor = datos[campo];
-        if (!valor || valor.equals(anterior?.[campo])) return;
-        const existe = await db.collection(coleccion).findOne({ _id: valor }, { projection: { _id: 1 } });
+        if (!valor || valor.equals(anterior?.[campo])) continue;
+        const existe = await db.collection(coleccion).findOne({ _id: valor }, { session, projection: { _id: 1 } });
         if (!existe) throw invalido(campo, 'La opción seleccionada ya no está disponible.');
-    }));
+    }
 }
 
 async function estadoInicial(db, ahora) {
@@ -174,10 +175,10 @@ function asegurarIndiceCodigo(cursos) {
     });
 }
 
-async function validarEnvio(db, datos) {
+async function validarCursoCompleto(db, datos, mensaje, session) {
     const errores = {};
     const estado = datos.estadoId && await db.collection('estadosCurso').findOne(
-        { _id: datos.estadoId }, { projection: { claveSistema: 1 } }
+        { _id: datos.estadoId }, { session, projection: { claveSistema: 1 } }
     );
     if (!estado || estado.claveSistema === 'inactivo') errores.estadoId = 'Seleccione un estado de curso válido.';
     if (!datos.carreraIds.length) errores.carreraIds = 'Seleccione al menos una carrera.';
@@ -188,31 +189,30 @@ async function validarEnvio(db, datos) {
     if (datos.casaCertificadoraId && !datos.nombreCertificacion) errores.nombreCertificacion = 'Ingrese el nombre de la certificación.';
 
     if (Object.keys(errores).length) {
-        const error = new ErrorCurso(400, 'Complete los campos señalados para enviar el curso a revisión.');
+        const error = new ErrorCurso(400, mensaje);
         error.errores = errores;
         throw error;
     }
 }
 
-async function registrarEnvio(db, anterior, curso, usuario, session) {
+async function registrarTransicion(db, anterior, curso, usuario, transicion, session) {
+    const { accion, evento, mensaje, destinatarios } = transicion;
+    const estado = ({ estadoElaboracion, estadoId }) => ({ estadoElaboracion, estadoId });
     const { insertedId } = await db.collection('historialCursos').insertOne({
         cursoId: curso._id,
         usuarioId: usuario._id,
-        accion: 'enviado',
-        datosAntes: { estadoElaboracion: anterior.estadoElaboracion },
-        datosDespues: { estadoElaboracion: curso.estadoElaboracion },
+        accion,
+        datosAntes: estado(anterior),
+        datosDespues: estado(curso),
         creado: curso.actualizado
     }, { session });
-    const destinatarios = await db.collection('usuarios')
-        .find({ rol: 'desarrollo', estado: 'activo' }, { session, projection: { _id: 1 } })
-        .toArray();
     if (destinatarios.length) {
         await db.collection('notificaciones').insertMany(destinatarios.map(({ _id }) => ({
             destinatarioId: _id,
             cursoId: curso._id,
             historialId: insertedId,
-            evento: 'enviadoRevision',
-            mensaje: curso.codigo + ' está pendiente de revisión.',
+            evento,
+            mensaje,
             leida: false,
             creado: curso.actualizado,
             actualizado: curso.actualizado
@@ -220,7 +220,115 @@ async function registrarEnvio(db, anterior, curso, usuario, session) {
     }
 }
 
-async function guardarCurso(db, usuario, entrada, id, { enviarRevision = false } = {}) {
+async function registrarEnvio(db, anterior, curso, usuario, session) {
+    const destinatarios = await db.collection('usuarios')
+        .find({ rol: 'desarrollo', estado: 'activo' }, { session, projection: { _id: 1 } })
+        .toArray();
+    return registrarTransicion(db, anterior, curso, usuario, {
+        accion: 'enviado',
+        evento: 'enviadoRevision',
+        mensaje: curso.codigo + ' está pendiente de revisión.',
+        destinatarios
+    }, session);
+}
+
+async function destinatariosAprobacion(db, curso, session) {
+    const escuela = await db.collection('escuelas').findOne(
+        { _id: curso.escuelaId }, { session, projection: { directorId: 1, directorAsociado: 1 } }
+    );
+    const usuarios = db.collection('usuarios');
+    const destinatarios = await usuarios.find(
+        { rol: 'vicerrectoria', estado: 'activo' }, { session, projection: { _id: 1 } }
+    ).toArray();
+    if (ObjectId.isValid(escuela?.directorId)) {
+        const director = await usuarios.findOne({
+            _id: new ObjectId(escuela.directorId), rol: 'director', estado: 'activo'
+        }, { session, projection: { _id: 1 } });
+        if (director) destinatarios.push(director);
+    } else if (escuela?.directorAsociado) {
+        const nombre = normalizar(escuela.directorAsociado);
+        const directores = await usuarios.find(
+            { rol: 'director', estado: 'activo' },
+            { session, projection: { nombre: 1, primerApellido: 1, segundoApellido: 1 } }
+        ).toArray();
+        const coincidencias = directores.filter(({ nombre: primero, primerApellido, segundoApellido }) =>
+            normalizar([primero, primerApellido, segundoApellido].filter(Boolean).join(' ')) === nombre
+        );
+        if (coincidencias.length === 1) destinatarios.push(coincidencias[0]);
+    }
+    return destinatarios;
+}
+
+function fechaModificacion(curso) {
+    const anterior = curso?.actualizado instanceof Date ? curso.actualizado.getTime() : 0;
+    return new Date(Math.max(Date.now(), anterior + 1));
+}
+
+async function aprobarCurso(db, usuario, id, actualizado) {
+    if (!esRevisorCursos(usuario)) {
+        throw new ErrorCurso(403, 'No tiene permiso para aprobar cursos.');
+    }
+    const _id = identificador(id, 'id');
+    if (!_id) throw invalido('id', 'El identificador del curso no es válido.');
+    const fechaRevisada = typeof actualizado === 'string' ? Date.parse(actualizado) : NaN;
+    if (actualizado !== undefined && !Number.isFinite(fechaRevisada)) {
+        throw invalido('actualizado', 'La fecha de modificación del curso no es válida.');
+    }
+
+    const cursos = db.collection('cursos');
+    return db.client.withSession(session => session.withTransaction(async () => {
+        const anterior = await cursos.findOne({ _id }, { session });
+        if (!anterior) throw new ErrorCurso(404, 'El curso no existe.');
+        if (anterior.estadoElaboracion !== 'pendienteRevision') {
+            throw new ErrorCurso(409, 'Solo puede aprobar cursos pendientes de revisión.');
+        }
+        const fechaGuardada = anterior.actualizado instanceof Date ? anterior.actualizado.getTime() : NaN;
+        if (actualizado !== undefined && fechaRevisada !== fechaGuardada) {
+            throw new ErrorCurso(409, 'El curso cambió desde la última consulta. Volvé a abrirlo antes de aprobarlo.');
+        }
+
+        const datos = leerDatos(anterior);
+        await validarCursoCompleto(db, datos, 'Corrija los campos señalados para aprobar el curso.', session);
+        await validarCatalogos(db, datos, null, session);
+
+        // Coordina el nuevo estado con las bajas concurrentes del catálogo.
+        const estado = await db.collection('estadosCurso').findOneAndUpdate(
+            { claveSistema: 'enProduccion' },
+            { $inc: { versionAsociaciones: 1 } },
+            { session, returnDocument: 'after', projection: { _id: 1 } }
+        );
+        if (!estado) {
+            throw new ErrorCurso(409, 'Configure el estado En producción del catálogo antes de aprobar el curso.', 'estadoId');
+        }
+
+        const ahora = fechaModificacion(anterior);
+        const curso = await cursos.findOneAndUpdate(
+            { _id, estadoElaboracion: 'pendienteRevision' },
+            { $set: {
+                estadoElaboracion: 'aprobado',
+                estadoId: estado._id,
+                aprobadoPorId: usuario._id,
+                fechaAprobacion: ahora,
+                actualizado: ahora
+            } },
+            { session, returnDocument: 'after' }
+        );
+        if (!curso) throw new ErrorCurso(409, 'El estado del curso cambió durante la aprobación.');
+        const destinatarios = await destinatariosAprobacion(db, curso, session);
+        await registrarTransicion(db, anterior, curso, usuario, {
+            accion: 'aprobado',
+            evento: 'cursoAprobado',
+            mensaje: curso.codigo + ' fue aprobado.',
+            destinatarios
+        }, session);
+        return curso;
+    }));
+}
+
+async function guardarCurso(db, usuario, entrada, id, { enviarRevision = false, corregirRevision = false } = {}) {
+    if (corregirRevision && !esRevisorCursos(usuario)) {
+        throw new ErrorCurso(403, 'No tiene permiso para corregir cursos en revisión.');
+    }
     if (!esEditorCursos(usuario)) {
         throw new ErrorCurso(403, 'No tiene permiso para registrar o modificar cursos.');
     }
@@ -260,12 +368,23 @@ async function guardarCurso(db, usuario, entrada, id, { enviarRevision = false }
     if (enviarRevision && (!anterior || !['borrador', 'registrado'].includes(faseAnterior ?? 'registrado'))) {
         throw new ErrorCurso(409, 'Solo puede enviar a revisión cursos en borrador o registrados.');
     }
-    if (faseAnterior === 'pendienteRevision') {
+    if (corregirRevision && faseAnterior !== 'pendienteRevision') {
+        throw new ErrorCurso(409, 'Solo puede corregir en revisión cursos pendientes.');
+    }
+    if (!corregirRevision && faseAnterior === 'pendienteRevision') {
         throw new ErrorCurso(409, 'El curso está pendiente de revisión y no puede modificarse.');
     }
 
-    if (enviarRevision) await validarEnvio(db, datos);
-    await validarCatalogos(db, datos, enviarRevision ? null : anterior);
+    if (corregirRevision && entrada.borrador) {
+        throw new ErrorCurso(409, 'No puede guardar como borrador un curso en revisión.');
+    }
+    if (enviarRevision || corregirRevision) {
+        const mensaje = enviarRevision
+            ? 'Complete los campos señalados para enviar el curso a revisión.'
+            : 'Complete los campos señalados para guardar la corrección.';
+        await validarCursoCompleto(db, datos, mensaje);
+    }
+    await validarCatalogos(db, datos, (enviarRevision || corregirRevision) ? null : anterior);
 
     let fase = faseAnterior ?? 'registrado';
     if (enviarRevision) {
@@ -279,8 +398,7 @@ async function guardarCurso(db, usuario, entrada, id, { enviarRevision = false }
         }
     }
 
-    const ultimaModificacion = anterior?.actualizado instanceof Date ? anterior.actualizado.getTime() : 0;
-    const ahora = new Date(Math.max(Date.now(), ultimaModificacion + 1));
+    const ahora = fechaModificacion(anterior);
     datos.actualizado = ahora;
     datos.estadoElaboracion = fase;
     if (!datos.estadoId) datos.estadoId = await estadoInicial(db, ahora);
@@ -341,4 +459,4 @@ async function guardarCurso(db, usuario, entrada, id, { enviarRevision = false }
     }
 }
 
-module.exports = { ErrorCurso, asegurarIndiceCodigo, guardarCurso };
+module.exports = { ErrorCurso, asegurarIndiceCodigo, guardarCurso, aprobarCurso };
