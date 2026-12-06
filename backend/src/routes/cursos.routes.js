@@ -7,6 +7,7 @@ const router = express.Router();
 router.get('/', exigirUsuario, listar);
 router.post('/', exigirUsuario, guardar);
 router.get('/catalogos', exigirUsuario, catalogos);
+router.get('/reporte', exigirUsuario, require('../controllers/reporte-cursos.controller').reporteCursos);
 router.get('/:id', exigirUsuario, consultar);
 router.patch('/:id', exigirUsuario, guardar);
 

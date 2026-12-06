@@ -8,6 +8,7 @@ SGC.Sesion = (() => {
         if (!roles.includes(rol)) return false;
         if (rol === "administrador") return true;
         if (["inicio.html", "cambiar-contrasena.html"].includes(pagina)) return true;
+        if (pagina === "reportes.html") return ["rectoria", "vicerrectoria"].includes(rol);
         if (rol === "vicerrectoria") {
     return ["cursos.html", "curso-detalle.html"].includes(pagina);
 }
