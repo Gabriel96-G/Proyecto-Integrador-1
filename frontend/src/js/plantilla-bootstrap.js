@@ -27,13 +27,13 @@
     if (!menu) return; // Las pantallas públicas no tienen menú ni cierre de sesión.
     const opciones = [
         ["inicio", "Inicio"], ["usuarios", "Usuarios"],
-        ["catalogos", "Catálogos"], ["cursos", "Cursos"]
+        ["catalogos", "Catálogos"], ["cursos", "Cursos"], ["reportes", "Reportes", "cursos"]
     ];
-    const enlaces = opciones.map(([clave, nombre]) => `
+    const enlaces = opciones.map(([clave, nombre, icono = clave]) => `
         <li class="nav-item navegacion__item">
             <a class="nav-link navegacion__enlace" href="${clave}.html"
                ${clave === menu.dataset.seccion ? 'aria-current="page"' : ""}>
-                <img class="icono-menu" src="${raiz}img/${clave}.svg" alt="">
+                <img class="icono-menu" src="${raiz}img/${icono}.svg" alt="">
                 <span data-i18n="${clave}">${nombre}</span>
             </a>
         </li>`).join("");

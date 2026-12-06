@@ -627,6 +627,7 @@ textarea.formulario__control { min-height: 140px; resize: vertical; }
 .con-bootstrap .navbar-toggler { margin-left: auto; min-height: 44px; color: white; border-color: currentColor; }
 .con-bootstrap .selector-idioma .form-select { width: auto; }
 .con-bootstrap .form-select { appearance: auto; }
+#filtros-reporte .form-select { appearance: none; }
 .con-bootstrap :is(.btn, .form-control, .form-select) { font-size: inherit; }
 .con-bootstrap :is(.form-label, .table, .alert) { margin-bottom: 0; }
 .con-bootstrap .alert { border: 0; }

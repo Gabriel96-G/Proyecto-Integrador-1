@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title data-i18n="reporteCursos">Cursos por periodo y carrera</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css"
+          integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
+    <link rel="stylesheet" href="../css/estilos.css">
+    <script src="../js/plantilla-bootstrap.js" defer></script>
+    <script src="../js/traducciones.js" defer=""></script>
+    <script src="../js/idioma.js" defer=""></script>
+    <script src="../js/api.js" defer=""></script>
+    <script src="../js/sesion.js" defer></script>
+    <script src="../js/reportes.js" defer></script>
+</head>
+<body class="con-bootstrap">
+    <div id="panel-reportes" class="aplicacion" hidden="">
+        <header class="navbar navbar-expand-md cabecera" data-raiz="../"></header>
+
+        <nav class="navbar-expand-md navegacion" aria-label="Menú principal" data-i18n-aria-label="menuPrincipal" data-seccion="reportes"></nav>
+
+        <main class="contenido">
+            <h1 data-i18n="reporteCursos">Cursos por periodo y carrera</h1>
+            <form class="row g-3 align-items-end mb-4" id="filtros-reporte">
+                <div class="col-12 col-md-3">
+                    <label class="form-label" for="desde" data-i18n="registradoDesde">Registrado desde</label>
+                    <input class="form-control" id="desde" name="desde" type="date" required>
+                </div>
+                <div class="col-12 col-md-3">
+                    <label class="form-label" for="hasta" data-i18n="registradoHasta">Registrado hasta</label>
+                    <input class="form-control" id="hasta" name="hasta" type="date" required>
+                </div>
+                <div class="col-12 col-md-3">
+                    <label class="form-label" for="carrera" data-i18n="carreraReporte">Carrera</label>
+                    <select class="form-select" id="carrera" name="carreraId">
+                        <option value="" data-i18n="todasCarrerasReporte">Todas las carreras</option>
+                    </select>
+                </div>
+                <div class="col-12 col-md-3">
+                    <button type="submit" class="btn btn-primary" data-i18n="generarReporte">Generar reporte</button>
+                </div>
+            </form>
+            <p class="alert alert-danger" id="error-reporte" role="alert" hidden></p>
+            <section class="listado" id="resultado" hidden>
+                <p id="total" role="status"></p>
+                <h2 data-i18n="resumenCarreras">Cantidad de cursos por carrera</h2>
+                <table class="table table-striped">
+                    <thead><tr><th scope="col" data-i18n="carreraReporte">Carrera</th><th scope="col" data-i18n="cantidadReporte">Cantidad</th></tr></thead>
+                    <tbody id="resumen"></tbody>
+                </table>
+                <h2 data-i18n="detalleReporte">Cursos del periodo</h2>
+                <p id="vacio" data-i18n="sinResultadosReporte" hidden>No se registraron cursos en este periodo para la selección.</p>
+                <div class="table-responsive">
+                    <table class="table table-striped" id="detalle">
+                        <thead><tr><th scope="col" data-i18n="codigo">Código</th><th scope="col" data-i18n="nombreEtiqueta">Nombre</th>
+                            <th scope="col" data-i18n="carreras">Carreras</th><th scope="col" data-i18n="fechaRegistroReporte">Fecha de registro</th></tr></thead>
+                        <tbody id="cursos-reporte"></tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"
+            integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu" crossorigin="anonymous" defer></script>
+</body></html>
