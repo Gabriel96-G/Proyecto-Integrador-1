@@ -19,12 +19,17 @@ async function listar(req, res) {
         }
         condiciones.push({ estadoElaboracion: revision === 'pendientes' ? 'pendienteRevision' : 'aprobado' });
     }
+    const historial = req.query.vista === 'historial';
+    if (historial && !esRevisorCursos(req.usuario)) {
+        return res.status(403).json({ mensaje: 'No tiene permiso para consultar el historial de cursos.' });
+    }
     if (req.usuario.rol !== 'vicerrectoria') {
         const estadoInactivo = await db.collection('estadosCurso').findOne(
             { claveSistema: 'inactivo' },
             { projection: { _id: 1 } }
         );
-        if (estadoInactivo) condiciones.push({ estadoId: { $ne: estadoInactivo._id } });
+        if (historial && !estadoInactivo) return res.json([]);
+        if (estadoInactivo) condiciones.push({ estadoId: historial ? estadoInactivo._id : { $ne: estadoInactivo._id } });
     }
 
     const cursos = await db.collection('cursos')
@@ -141,4 +146,30 @@ async function responderEscritura(res, estado, escribir) {
     }
 }
 
-module.exports = { listar, consultar, catalogos, guardar, enviar, corregir, aprobar };
+async function desactivar(req, res) {
+    if (!esRevisorCursos(req.usuario)) return res.status(403).json({ mensaje: 'No tiene permiso para desactivar cursos.' });
+    if (!ObjectId.isValid(req.params.id)) return res.status(400).json({ mensaje: 'El identificador del curso no es válido.' });
+
+    const db = await obtenerDb();
+    const alcance = await alcanceCursos(db, req.usuario);
+    const id = new ObjectId(req.params.id);
+    const inactivo = await db.collection('estadosCurso').findOne({ claveSistema: 'inactivo' });
+    if (!inactivo) return res.status(409).json({ mensaje: 'No se ha configurado el estado Inactivo.' });
+
+    // La baja y su asiento en el historial se guardan juntos.
+    await db.client.withSession(session => session.withTransaction(async () => {
+        const cursos = db.collection('cursos');
+        const curso = await cursos.findOne({ $and: [{ _id: id }, alcance] }, { session });
+        if (!curso) throw new ErrorCurso(404, 'El curso no está disponible.');
+        if (inactivo._id.equals(curso.estadoId)) throw new ErrorCurso(409, 'El curso ya está inactivo.');
+        const fecha = new Date(Math.max(Date.now(), (curso.actualizado?.getTime?.() ?? 0) + 1));
+        await cursos.updateOne({ _id: id }, { $set: { estadoId: inactivo._id, actualizado: fecha } }, { session });
+        await db.collection('historialCursos').insertOne({
+            cursoId: id, usuarioId: req.usuario._id, accion: 'desactivado', creado: fecha,
+            datosAntes: { estadoId: curso.estadoId }, datosDespues: { estadoId: inactivo._id }
+        }, { session });
+    }));
+    res.json({ mensaje: 'El curso se desactivó correctamente.' });
+}
+
+module.exports = { listar, consultar, catalogos, guardar, enviar, corregir, aprobar, desactivar };

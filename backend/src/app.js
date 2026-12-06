@@ -34,6 +34,7 @@ if (process.env.SESSION_SECRET) {
 app.get('/api', (req, res) => res.json({ mensaje: 'API del proyecto en funcionamiento.' }));
 app.use('/api/estados-curso', estados);
 app.use('/api/escuelas', escuelas);
+app.use('/api/sugerencias', require('./routes/sugerencias.routes'));
 app.use('/api/niveles-complejidad', niveles);
 app.use('/api/cursos', require('./routes/cursos.routes'));
 app.get('/api/notificaciones', exigirUsuario, async (req, res) => {

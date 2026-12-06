@@ -12,6 +12,7 @@
     <script src="../js/idioma.js" defer=""></script>
     <script src="../js/almacenamiento.js" defer=""></script>
     <script src="../js/api.js" defer></script>
+    <script src="../js/sugerencias.js" defer></script>
     <script src="../js/niveles-complejidad-datos.js" defer></script>
     <script src="../js/mensaje-exito.js" defer=""></script>
     <script src="../js/catalogos-curso.js" defer></script>
@@ -62,7 +63,7 @@
                         <div class="col-12 formulario__campo">
                             <label class="form-label formulario__etiqueta" for="descripcion"> <span data-i18n="descripcion">Descripción</span> <span class="formulario__obligatorio">*</span>
                             </label>
-                            <textarea class="form-control formulario__control" id="descripcion" name="descripcion" aria-describedby="descripcion-mensaje" required=""></textarea>
+                            <textarea class="form-control formulario__control" id="descripcion" name="descripcion" data-sugerir="la descripción de un nivel de complejidad" aria-describedby="descripcion-mensaje" required=""></textarea>
                             <p id="descripcion-mensaje" class="invalid-feedback formulario__mensaje"></p>
                         </div>
 

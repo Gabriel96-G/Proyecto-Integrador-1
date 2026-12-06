@@ -99,7 +99,7 @@
     escuelas = catalogosApi.escuelas.filter((escuela) => permitidas.has(escuela.id));
     cargarOpciones("escuela", escuelas);
     for (const [id, nombre] of Object.entries(catalogos)) {
-      cargarOpciones(id, catalogosApi[nombre]);
+      cargarOpciones(id, id === "estado" ? catalogosApi[nombre].filter(e => e.claveSistema !== "inactivo") : catalogosApi[nombre]);
     }
     cargarOpciones("modalidad", modalidades);
     cargarOpciones("moneda", monedas);
@@ -247,6 +247,9 @@
         const registro = await SGC.Api.pedir("cursos/" + encodeURIComponent(idCurso));
         if (!escuelas.some((escuela) => escuela.id === registro.escuelaId)) {
           throw new Error("No tiene permiso para modificar este curso.");
+        }
+        if (catalogosApi.estadosCurso.some(e => e.claveSistema === "inactivo" && e.id === registro.estadoId)) {
+          throw new Error("El curso inactivo es de solo lectura.");
         }
         const sesion = JSON.parse(sessionStorage.getItem("usuarioActual") || "null");
         corrigiendo = parametros.get("revision") === "corregir" &&

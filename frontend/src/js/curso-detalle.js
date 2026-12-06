@@ -8,6 +8,8 @@
   const editarCurso = document.getElementById("editar-curso");
   const aprobarCurso = document.getElementById("aprobar-curso");
 
+  const baja = document.getElementById("desactivar-curso");
+  const volver = document.querySelector('#contenido-detalle a[href="cursos.html"][data-i18n="volverAlListado"]');
   const parametros = new URLSearchParams(window.location.search);
   const idCurso = parametros.get("id");
   let catalogosApi = {};
@@ -246,15 +248,22 @@
       actualizado = curso.actualizado;
       catalogosApi = await SGC.Api.pedir("cursos/catalogos");
       const { escuelas, escuelasEditables } = catalogosApi;
+      const inactivo = catalogosApi.estadosCurso.some(e => e.claveSistema === "inactivo" && e.id === curso.estado);
       const pendiente = curso.estadoElaboracion === "pendienteRevision";
       const revisor = SGC.CursosDatos.esRevisor(sesion.rol);
-      editarCurso.hidden = pendiente ? !revisor : !escuelasEditables.includes(curso.escuela);
+      baja.hidden = !revisor || inactivo;
+      if (inactivo && revisor) {
+        volver.href = "cursos.html?vista=historial";
+        SGC.Idioma.texto(volver, "Historial de cursos inactivos");
+      }
+
+      editarCurso.hidden = inactivo || (pendiente ? !revisor : !escuelasEditables.includes(curso.escuela));
       editarCurso.href = `curso-formulario.html?id=${encodeURIComponent(curso.id)}`;
-      if (pendiente && revisor) {
+      if (!inactivo && pendiente && revisor) {
         editarCurso.href += "&revision=corregir";
         SGC.Idioma.texto(editarCurso, "Corregir curso");
       }
-      aprobarCurso.hidden = !pendiente || !revisor;
+      aprobarCurso.hidden = inactivo || !pendiente || !revisor;
       mostrarDetalle(curso, escuelas);
       panel.hidden = false;
     } catch (error) {
@@ -283,6 +292,31 @@
       const errores = Object.values(error.errores ?? {});
       mostrarAviso([error.message, ...errores].join(" "));
       aprobarCurso.disabled = false;
+    }
+  });
+
+  const dialogoBaja = document.getElementById("confirmar-baja");
+  baja.addEventListener("click", () => {
+    if (baja.disabled || dialogoBaja.open) return;
+    document.getElementById("pregunta-baja").textContent =
+      SGC.Idioma.t("confirmarDesactivarCurso", { nombre: nombreCurso.textContent });
+    dialogoBaja.returnValue = "";
+    dialogoBaja.showModal();
+  });
+
+  dialogoBaja.addEventListener("close", async () => {
+    if (dialogoBaja.returnValue !== "desactivar" || baja.disabled) return;
+    baja.disabled = true;
+    try {
+      await SGC.Api.pedir("cursos/" + encodeURIComponent(idCurso) + "/desactivar", "POST");
+      baja.hidden = editarCurso.hidden = aprobarCurso.hidden = true;
+      await iniciar();
+      mostrarAviso("El curso se desactivó correctamente.");
+    } catch (error) {
+      if (error.status === 401) return window.location.replace("login.html");
+      mostrarAviso(error.message);
+    } finally {
+      baja.disabled = false;
     }
   });
 

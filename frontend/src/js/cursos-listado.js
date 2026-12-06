@@ -16,11 +16,14 @@
   const filtroDesde = document.getElementById("filtro-desde");
   const filtroHasta = document.getElementById("filtro-hasta");
   const catalogosFiltros = new Map();
-  const revision = new URLSearchParams(location.search).get("revision");
-  const pendientes = revision === "pendientes";
-  const aprobados = revision === "aprobados";
+  const consulta = new URLSearchParams(location.search);
+  const historial = consulta.get("vista") === "historial";
+  const revision = consulta.get("revision");
+  const pendientes = !historial && revision === "pendientes";
+  const aprobados = !historial && revision === "aprobados";
   const enlaceAprobados = document.getElementById("enlace-aprobados");
   const enlaceRevision = document.getElementById("enlace-revision");
+  const enlaceHistorial = document.getElementById("enlace-historial");
   let ultimaCarga = 0;
 
   function cargarFiltro(control, registros, textoTodas, textoNoDisponible) {
@@ -126,6 +129,7 @@
     listado.hidden = cursos.length === 0;
     vacio.hidden = cursos.length > 0;
     let mensajeVacio = "No hay cursos registrados todavía.";
+    if (historial) mensajeVacio = "No hay cursos inactivos.";
     if (pendientes) mensajeVacio = "No hay cursos pendientes de revisión.";
     if (aprobados) mensajeVacio = "No hay cursos aprobados.";
     SGC.Idioma.texto(vacio, hayFiltros ? "No se encontraron coincidencias." : mensajeVacio);
@@ -179,7 +183,7 @@
       const enlaces = document.createElement("div");
       enlaces.className = "tabla__acciones";
       enlaces.append(consultar);
-      if (curso.estadoElaboracion !== "pendienteRevision" && escuelasEditables.has(curso.escuela)) {
+      if (!historial && curso.estadoElaboracion !== "pendienteRevision" && escuelasEditables.has(curso.escuela)) {
         enlaces.append(editar);
       }
       acciones.append(enlaces);
@@ -207,17 +211,19 @@
       const revisor = SGC.CursosDatos.esRevisor(sesion.rol);
       enlaceRevision.hidden = !revisor;
       enlaceAprobados.hidden = !revisor;
-      if (aprobados) {
-        SGC.Idioma.texto(enlaceAprobados, "Volver al listado");
-        enlaceAprobados.href = "cursos.html";
-      }
-      if (pendientes || aprobados) {
+      enlaceHistorial.hidden = !revisor;
+      const tituloListado = document.getElementById("titulo-listado");
+      if (historial) {
+        SGC.Idioma.texto(tituloListado, "Historial de cursos inactivos");
+        SGC.Idioma.texto(enlaceHistorial, "Volver al listado");
+        enlaceHistorial.href = "cursos.html";
+        filtroEstado.closest("div").hidden = true;
+      } else if (pendientes || aprobados) {
         const titulo = pendientes ? "Pendientes de revisión" : "Cursos aprobados";
-        SGC.Idioma.texto(document.getElementById("titulo-listado"), titulo);
-        if (pendientes) {
-          SGC.Idioma.texto(enlaceRevision, "Volver al listado");
-          enlaceRevision.href = "cursos.html";
-        }
+        const enlace = pendientes ? enlaceRevision : enlaceAprobados;
+        SGC.Idioma.texto(tituloListado, titulo);
+        SGC.Idioma.texto(enlace, "Volver al listado");
+        enlace.href = "cursos.html";
       }
 
       const parametros = new URLSearchParams({
@@ -229,7 +235,12 @@
         desde: filtroDesde.value,
         hasta: filtroHasta.value,
       });
-      if (pendientes || aprobados) parametros.set("revision", revision);
+      if (historial) {
+        parametros.delete("estadoId");
+        parametros.set("vista", "historial");
+      } else if (pendientes || aprobados) {
+        parametros.set("revision", revision);
+      }
       const [registros, catalogos] = await Promise.all([
         SGC.Api.pedir("cursos?" + parametros),
         SGC.Api.pedir("cursos/catalogos"),
@@ -240,7 +251,7 @@
       const estados = catalogos.estadosCurso;
       cargarFiltro(
         filtroEstado,
-        estados,
+        estados.filter(e => e.claveSistema !== "inactivo"),
         "Todos los estados",
         "Estado no disponible",
       );
@@ -277,7 +288,7 @@
           SGC.Datos.normalizar(curso.nombre).includes(criterio),
       );
       const hayFiltros =
-        Boolean(criterio) || Array.from(parametros).some(([clave, valor]) => clave !== "revision" && valor);
+        Boolean(criterio) || Array.from(parametros).some(([clave, valor]) => clave !== "revision" && clave !== "vista" && valor);
       const escuelasEditables = new Set(catalogos.escuelasEditables);
       mostrarCursos(visibles, escuelas, estados, hayFiltros, escuelasEditables);
 
