@@ -278,8 +278,15 @@
     }
   }
 
-  aprobarCurso.addEventListener("click", async () => {
-    if (!window.confirm(SGC.Idioma.t("confirmarAprobacionCurso"))) return;
+  const dialogoAprobacion = document.getElementById("confirmar-aprobacion");
+  aprobarCurso.addEventListener("click", () => {
+    if (aprobarCurso.disabled || dialogoAprobacion.open) return;
+    dialogoAprobacion.returnValue = "";
+    dialogoAprobacion.showModal();
+  });
+
+  dialogoAprobacion.addEventListener("close", async () => {
+    if (dialogoAprobacion.returnValue !== "aprobar" || aprobarCurso.disabled) return;
     aprobarCurso.disabled = true;
     try {
       await SGC.Api.pedir(`cursos/${encodeURIComponent(idCurso)}/aprobar`, "POST", { actualizado });

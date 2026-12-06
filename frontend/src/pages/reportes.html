@@ -23,6 +23,12 @@
         <main class="contenido">
             <h1 data-i18n="reporteCursos">Cursos por periodo y carrera</h1>
             <form class="row g-3 align-items-end mb-4" id="filtros-reporte">
+                <div class="col-12">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="comparar" aria-controls="segundo-periodo">
+                        <label class="form-check-label" for="comparar" data-i18n="compararPeriodos">Comparar con otro periodo</label>
+                    </div>
+                </div>
                 <div class="col-12 col-md-3">
                     <label class="form-label" for="desde" data-i18n="registradoDesde">Registrado desde</label>
                     <input class="form-control" id="desde" name="desde" type="date" required>
@@ -35,13 +41,37 @@
                     <label class="form-label" for="carrera" data-i18n="carreraReporte">Carrera</label>
                     <select class="form-select" id="carrera" name="carreraId">
                         <option value="" data-i18n="todasCarrerasReporte">Todas las carreras</option>
+                        <option value="sin-carrera" data-i18n="sinCarrerasAsociadas">Sin carreras asociadas</option>
                     </select>
                 </div>
+                <fieldset id="segundo-periodo" class="col-12" hidden disabled>
+                    <legend class="h5" data-i18n="segundoPeriodo">Segundo periodo</legend>
+                    <div class="row g-3">
+                        <div class="col-12 col-md-3">
+                            <label class="form-label" for="desde2" data-i18n="registradoDesde">Registrado desde</label>
+                            <input class="form-control" id="desde2" name="desde2" type="date" required>
+                        </div>
+                        <div class="col-12 col-md-3">
+                            <label class="form-label" for="hasta2" data-i18n="registradoHasta">Registrado hasta</label>
+                            <input class="form-control" id="hasta2" name="hasta2" type="date" required>
+                        </div>
+                    </div>
+                </fieldset>
                 <div class="col-12 col-md-3">
                     <button type="submit" class="btn btn-primary" data-i18n="generarReporte">Generar reporte</button>
                 </div>
             </form>
             <p class="alert alert-danger" id="error-reporte" role="alert" hidden></p>
+            <section class="listado" id="comparacion" aria-labelledby="titulo-comparacion" hidden>
+                <h2 id="titulo-comparacion" data-i18n="comparacionPeriodos">Comparación de periodos</h2>
+                <table class="table table-striped">
+                    <thead><tr><th scope="col" data-i18n="periodoReporte">Periodo</th>
+                        <th scope="col" data-i18n="registradoDesde">Registrado desde</th><th scope="col" data-i18n="registradoHasta">Registrado hasta</th>
+                        <th scope="col" data-i18n="cantidadReporte">Cantidad</th></tr></thead>
+                    <tbody id="filas-comparacion"></tbody>
+                </table>
+                <p id="diferencia" role="status"></p>
+            </section>
             <section class="listado" id="resultado" hidden>
                 <p id="total" role="status"></p>
                 <h2 data-i18n="resumenCarreras">Cantidad de cursos por carrera</h2>

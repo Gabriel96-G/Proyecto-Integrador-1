@@ -52,6 +52,12 @@ SGC.Traducciones = {
 
     accesoInterno: ["Acceso de usuarios internos","Internal user access"],
     reportes: ["Reportes", "Reports"],
+    compararPeriodos: ["Comparar con otro periodo","Compare with another period"],
+    comparacionPeriodos: ["Comparación de periodos","Period comparison"],
+    periodoReporte: ["Periodo","Period"],
+    primerPeriodo: ["Primer periodo","First period"],
+    segundoPeriodo: ["Segundo periodo","Second period"],
+    diferenciaPeriodos: ["Diferencia (segundo menos primero): {cantidad}","Difference (second minus first): {cantidad}"],
     reporteCursos: ["Cursos por periodo y carrera", "Courses by date range and degree program"],
     registradoDesde: ["Registrado desde", "Registered from"],
     registradoHasta: ["Registrado hasta", "Registered through"],
