@@ -7,10 +7,10 @@ document.addEventListener("DOMContentLoaded", function () {
   const mensajeListado = document.getElementById("mensaje-listado");
 
   const campoBusqueda = document.getElementById("buscar-casas-certificadoras");
-  const agregarEliminar = SGC.EliminacionCatalogo.preparar("casaCertificadora", cargarCasasCertificadoras, campoBusqueda, {
-    comprobar: false,
-    eliminar: ({ id }) => SGC.Api.pedir("casas-certificadoras/" + encodeURIComponent(id), "DELETE"),
-  });
+  const agregarEliminar = SGC.EliminacionCatalogo.preparar(
+    cargarCasasCertificadoras, campoBusqueda,
+    ({ id }) => SGC.Api.pedir("casas-certificadoras/" + encodeURIComponent(id), "DELETE")
+  );
   let registros = null;
   let cargaActual = 0;
 

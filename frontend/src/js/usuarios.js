@@ -95,7 +95,6 @@
         const controles = ['buscar', 'filtro-identificacion', 'filtro-correo', 'filtro-rol', 'filtro-estado']
             .map(id => document.getElementById(id));
         controles.forEach(control => control.addEventListener('input', listar));
-        window.addEventListener('storage', listar);
         window.addEventListener('pageshow', listar);
         listar();
         return;

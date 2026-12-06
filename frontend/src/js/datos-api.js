@@ -1,6 +1,5 @@
 // Las colecciones migradas se consultan en la API. La caché solo dura esta página.
 (() => {
-    const anteriores = SGC.Datos;
     const recursos = { usuarios: 'usuarios', carreras: 'carreras', sefia: 'areas-sefia',
         areasSEFIA: 'areas-sefia', tematicas: 'tematicas', cursos: 'cursos', escuelas: 'escuelas' };
     const claves = { sefia: 'areasSEFIA' };
@@ -18,12 +17,12 @@
         return pendiente;
     }
     function leer(tipo) {
-        if (!recursos[tipo]) return anteriores.leer(tipo);
+        if (!Object.hasOwn(recursos, tipo)) throw new Error('Recurso desconocido: ' + tipo);
         if (!datos) throw new Error('No se han cargado los datos de la API.');
         return datos[claves[tipo] || tipo];
     }
     async function guardar(tipo, entrada) {
-        if (!recursos[tipo]) return anteriores.guardar(tipo, entrada);
+        if (!Object.hasOwn(recursos, tipo)) throw new Error('Recurso desconocido: ' + tipo);
         const ruta = recursos[tipo] + (entrada.id ? '/' + encodeURIComponent(entrada.id) : '');
         const registro = await SGC.Api.pedir(ruta, entrada.id ? 'PATCH' : 'POST', entrada);
         const registros = leer(tipo);
@@ -38,7 +37,6 @@
     }
     function mostrarFallo(error) {
         if (error.status === 401) {
-            sessionStorage.removeItem('sgcToken');
             sessionStorage.removeItem('usuarioActual');
             location.replace('login.html');
             return;
@@ -53,6 +51,5 @@
         aviso.hidden = false;
         document.querySelectorAll('form button[type="submit"]').forEach(b => { b.disabled = true; });
     }
-    SGC.Datos = { ...anteriores, leer, guardar, preparar, refrescar, eliminar, mostrarFallo,
-        siguienteCodigo: () => leer('sefia').reduce((m, r) => Math.max(m, Number(r.codigo) || 0), 0) + 1 };
+    Object.assign(SGC.Datos, { leer, guardar, preparar, refrescar, eliminar, mostrarFallo });
 })();

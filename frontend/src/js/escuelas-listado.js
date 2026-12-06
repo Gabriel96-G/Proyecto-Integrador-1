@@ -5,8 +5,9 @@ const mensajeListado = document.getElementById("mensaje-listado");
 const campoBusqueda = document.getElementById("buscar-escuela");
 const aviso = document.getElementById("aviso-escuela");
 const dialogo = document.getElementById("confirmar-eliminar");
-const { leer, referenciaEscuela, normalizar } = SGC.Datos;
-let escuelas = [];
+const { normalizar } = SGC.Datos;
+let listado;
+let cargaActual = 0;
 let pendiente = null;
 
 function avisar(texto, exito = false) {
@@ -15,8 +16,11 @@ function avisar(texto, exito = false) {
     aviso.hidden = false;
 }
 
-function asociadas(registros, referencia) {
-    return registros.filter(r => String(r.escuela) === referencia);
+function asociadas(carreras, escuela) {
+    return carreras.filter(carrera => {
+        const referencia = String(carrera.escuelaId ?? carrera.escuela ?? "");
+        return referencia !== "" && (referencia === escuela.id || referencia === String(escuela.codigo));
+    });
 }
 
 function agregarFila(escuela, carreras) {
@@ -25,8 +29,7 @@ function agregarFila(escuela, carreras) {
     fila.cells[0].className = "tabla__codigo";
     fila.insertCell().textContent = escuela.nombre;
     fila.insertCell().textContent = escuela.directorAsociado;
-    const referencia = referenciaEscuela(escuela);
-    const nombres = asociadas(carreras, referencia).map(c => c.nombre);
+    const nombres = asociadas(carreras, escuela).map(c => c.nombre);
     const celda = fila.insertCell();
     if (nombres.length) celda.textContent = nombres.join(", ");
     else SGC.Idioma.texto(celda, "Sin carreras asociadas");
@@ -47,8 +50,9 @@ function agregarFila(escuela, carreras) {
 }
 
 function mostrarEscuelas() {
+    if (!listado) return;
+    const { escuelas, carreras } = listado;
     cuerpoTabla.replaceChildren();
-    const carreras = leer("carreras");
     const texto = normalizar(campoBusqueda.value);
     const visibles = escuelas.filter(e =>
         normalizar(e.codigo).includes(texto) || normalizar(e.nombre).includes(texto)
@@ -63,10 +67,19 @@ function mostrarEscuelas() {
 }
 
 async function listarEscuelas() {
+    const carga = ++cargaActual;
     try {
-        escuelas = await SGC.Escuelas.listar();
+        const [escuelas, carreras] = await Promise.all([
+            SGC.Escuelas.listar(),
+            SGC.Api.pedir("carreras")
+        ]);
+        if (carga !== cargaActual) return;
+        if (!Array.isArray(carreras)) throw new Error("Se esperaba una lista de carreras.");
+        listado = { escuelas, carreras };
         mostrarEscuelas();
     } catch (error) {
+        if (carga !== cargaActual) return;
+        listado = null;
         tablaEscuelas.hidden = true;
         mensajeListado.hidden = false;
         SGC.Idioma.texto(mensajeListado, "No se pudo cargar el listado de escuelas.");
