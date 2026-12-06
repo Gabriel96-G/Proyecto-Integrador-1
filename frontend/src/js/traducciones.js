@@ -559,6 +559,13 @@ SGC.Traducciones = {
     clasificacionInstitucional: ["Clasificación institucional","Institutional classification"],
 
     // Avisos generales
+    recuperacionTerminal: ["Revise la terminal de la API. Si ya pidió un código, espere un minuto antes de solicitar otro.", "Check the API terminal. If you already requested a code, wait one minute before requesting another one."],
+    valorRepetidoApi: ["Este valor ya está registrado.", "This value is already registered."],
+    imagenInvalidaApi: ["Seleccione una imagen válida.", "Select a valid image."],
+    codigoAgotadoApi: ["No se puede asignar otro código.", "Another code cannot be assigned."],
+    registroNoDisponibleApi: ["El registro ya no está disponible.", "The record is no longer available."],
+    cuentaCambioApi: ["La cuenta cambió. Vuelva a iniciar sesión.", "The account changed. Sign in again."],
+    registroSeleccionadoApi: ["Seleccione un registro disponible.", "Select an available record."],
     losDatosGuardadosNoTienenUnFormatoValidoSe: ["Los datos guardados no tienen un formato válido. Se conservaron sin cambios.","The stored data format is invalid. It was kept unchanged."],
     noQuedaEspacioEnElNavegadorSusDatosPermanecen: ["No queda espacio en el navegador. Sus datos permanecen en el formulario.","The browser has no space left. Your data remains in the form."],
     elNavegadorBloqueoElAlmacenamientoAbraElProyectoCon: ["El navegador bloqueó el almacenamiento. Abra el proyecto con Live Server.","The browser blocked storage. Open the project with Live Server."],
