@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title data-i18n="importarCatalogosTitulo">Importar catálogos | SGC</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css"
+          integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
+    <link rel="stylesheet" href="../css/estilos.css">
+    <script src="../js/plantilla-bootstrap.js" defer></script>
+    <script src="../js/traducciones.js" defer></script>
+    <script src="../js/idioma.js" defer></script>
+    <script src="../js/api.js" defer></script>
+    <script src="../js/almacenamiento.js" defer></script>
+    <script src="../js/datos-api.js" defer></script>
+    <script src="../js/interfaz.js" defer></script>
+    <script src="../js/sesion.js" defer></script>
+    <script src="../js/importar-catalogos.js" defer></script>
+</head>
+<body class="con-bootstrap">
+    <a class="salto-contenido" href="#contenido" data-i18n="saltarAlContenido">Saltar al contenido</a>
+    <div class="aplicacion">
+        <header class="navbar navbar-expand-md cabecera" data-raiz="../"></header>
+        <nav class="navbar-expand-md navegacion" aria-label="Menú principal" data-i18n-aria-label="menuPrincipal" data-seccion="catalogos"></nav>
+        <main class="contenido" id="contenido">
+            <p class="ruta" data-i18n="rutaImportacion">Catálogos / Importar desde archivo</p>
+            <h1 data-i18n="importarCatalogos">Importar catálogos</h1>
+            <p data-i18n="importacionAyuda">Agregue registros desde un archivo. Los registros existentes se conservan y las filas rechazadas se muestran al terminar.</p>
+            <form id="importar-form" class="formulario" novalidate>
+                <fieldset id="importar-campos" class="border-0 p-0" disabled>
+                    <legend class="visually-hidden" data-i18n="importarCatalogos">Importar catálogos</legend>
+                    <div class="mb-3">
+                        <label class="form-label" for="catalogo" data-i18n="catalogoImportacion">Catálogo</label>
+                        <select class="form-select" id="catalogo" name="catalogo">
+                            <option value="areas-sefia" data-i18n="areasSEFIA">Áreas S.E.F.I.A</option>
+                            <option value="tematicas" data-i18n="tematicas">Temáticas</option>
+                            <option value="casas-certificadoras" data-i18n="casasCertificadoras">Casas certificadoras</option>
+                        </select>
+                    </div>
+                    <p id="columnas-ayuda"></p>
+                    <button class="btn btn-outline-secondary mb-3" type="button" id="descargar-plantilla" data-i18n="descargarPlantillaCsv">Descargar plantilla CSV</button>
+                    <div class="mb-3">
+                        <label class="form-label" for="archivo" data-i18n="archivoImportacion">Archivo CSV o Excel (.xlsx)</label>
+                        <input class="form-control" id="archivo" name="archivo" type="file" accept=".csv,.xlsx" required aria-describedby="limites-archivo">
+                        <p class="form-text" id="limites-archivo" data-i18n="limitesImportacion">Máximo 2 MB y 500 filas. CSV en UTF-8, separado por coma o punto y coma. Excel con una sola hoja de datos, sin fórmulas.</p>
+                    </div>
+                    <button class="btn btn-primary" type="submit" data-i18n="importarArchivo">Importar archivo</button>
+                </fieldset>
+            </form>
+            <p class="alert aviso mt-3" id="aviso" role="status" hidden></p>
+            <section id="resultado-importacion" class="mt-3" aria-labelledby="titulo-resultado" hidden>
+                <h2 id="titulo-resultado" data-i18n="resultadoImportacion">Resultado de la importación</h2>
+                <p id="resumen-importacion" role="status"></p>
+                <a id="ver-catalogo" class="btn btn-outline-primary mb-3" href="areas-sefia-listado.html" data-i18n="verCatalogo">Ver catálogo</a>
+                <div class="table-responsive tabla-contenedor" id="filas-rechazadas" hidden>
+                    <table class="table tabla">
+                        <thead><tr><th scope="col" data-i18n="filaArchivo">Fila</th><th scope="col" data-i18n="motivoRechazo">Motivo del rechazo</th></tr></thead>
+                        <tbody id="errores-importacion"></tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"
+            integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu" crossorigin="anonymous" defer></script>
+</body>
+</html>

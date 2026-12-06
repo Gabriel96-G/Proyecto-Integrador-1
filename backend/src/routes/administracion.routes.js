@@ -150,4 +150,4 @@ for (const [ruta, coleccion] of Object.entries(recursos)) {
         res.sendStatus(204);
     });
 }
-module.exports = { router, validar };
+module.exports = { router, validar, indices, siguienteCodigo };
