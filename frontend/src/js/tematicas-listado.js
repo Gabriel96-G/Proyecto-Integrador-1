@@ -6,6 +6,10 @@
     const cuerpo = document.getElementById('registros');
     const cantidad = document.getElementById('cantidad');
     const vacio = document.getElementById('vacio');
+    const agregarEliminar = SGC.EliminacionCatalogo.preparar('tematica', listar, buscar, {
+        comprobar: false,
+        eliminar: registro => SGC.Datos.eliminar('tematicas', registro.id)
+    });
     const normalizar = texto => String(texto ?? '').trim().normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
@@ -31,6 +35,7 @@
                     const editar = SGC.UI.editar('tematicas-formulario.html', tematica.id);
                     SGC.Idioma.atributo(editar, 'aria-label', 'Editar temática ' + tematica.nombre);
                     acciones.append(editar);
+                    agregarEliminar(acciones, tematica);
                 } else SGC.Idioma.texto(acciones, 'Sin identificador');
                 fila.append(
                     SGC.UI.elemento('td', '', tematica.codigo),

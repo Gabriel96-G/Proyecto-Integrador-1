@@ -126,7 +126,6 @@ for (const [ruta, coleccion] of Object.entries(recursos)) {
         }
         res.status(anterior ? 200 : 201).json(publico({ ...anterior, ...dato }));
     });
-    if (coleccion === 'tematicas') continue;
     router.delete('/' + ruta + '/:id', administrador, async (req, res) => {
         const db = await obtenerDb();
         const _id = identificador(req.params.id);
@@ -138,6 +137,7 @@ for (const [ruta, coleccion] of Object.entries(recursos)) {
             let consulta;
             if (coleccion === 'usuarios') consulta = { propietarioId: { $in: referencias } };
             else if (coleccion === 'areasSEFIA') consulta = { $or: [{ areaSefiaId: { $in: referencias } }, { areaSefia: { $in: referencias } }] };
+            else if (coleccion === 'tematicas') consulta = { $or: [{ tematicaId: { $in: referencias } }, { tematica: { $in: referencias } }] };
             else consulta = { $or: ['carreraIds', 'carreras', 'carrera'].map(campo => ({ [campo]: { $in: referencias } })) };
             if (await db.collection('cursos').findOne(consulta, { session })) throw error(409, 'No se puede eliminar el registro porque tiene cursos asociados.');
             if (coleccion === 'carreras' && await db.collection('usuarios').findOne(consulta, { session })) throw error(409, 'No se puede eliminar la carrera porque tiene usuarios asociados.');
