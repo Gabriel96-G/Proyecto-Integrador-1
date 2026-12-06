@@ -41,14 +41,11 @@ function limpiarMensajes() {
     mensajeResultado.hidden = true;
 }
 
-function agregarDirector(nombre) {
-    const existe = Array.from(campoDirector.options).some(opcion => opcion.value === nombre);
-    if (nombre && !existe) {
-        const opcion = document.createElement("option");
-        opcion.value = nombre;
-        opcion.textContent = nombre;
-        campoDirector.appendChild(opcion);
-    }
+function agregarDirector(director) {
+    const opcion = document.createElement("option");
+    opcion.value = director.id;
+    opcion.textContent = director.nombre;
+    campoDirector.appendChild(opcion);
 }
 
 async function cargarFormulario() {
@@ -57,7 +54,10 @@ async function cargarFormulario() {
         const usuarios = await SGC.Api.pedir("usuarios");
         directoresActivos = usuarios
             .filter(usuario => usuario.rol === "director" && usuario.estado === "activo")
-            .map(usuario => [usuario.nombre, usuario.primerApellido, usuario.segundoApellido].filter(Boolean).join(" "));
+            .map(usuario => ({
+                id: usuario.id,
+                nombre: [usuario.nombre, usuario.primerApellido, usuario.segundoApellido].filter(Boolean).join(" ")
+            }));
         directoresActivos.forEach(agregarDirector);
         if (!modificando) {
             botonGuardar.disabled = false;
@@ -78,10 +78,12 @@ async function cargarFormulario() {
             return;
         }
 
-        agregarDirector(escuelaOriginal.directorAsociado);
         campoCodigo.value = escuelaOriginal.codigo;
         campoNombre.value = escuelaOriginal.nombre;
-        campoDirector.value = escuelaOriginal.directorAsociado || "";
+        const coincidencias = directoresActivos.filter(director => escuelaOriginal.directorId
+            ? director.id === escuelaOriginal.directorId
+            : director.nombre === escuelaOriginal.directorAsociado);
+        campoDirector.value = coincidencias.length === 1 ? coincidencias[0].id : "";
         botonGuardar.disabled = false;
     } catch (error) {
         mostrarAviso("No se pudieron cargar los datos. Vuelva al listado y revise los registros.", "error");
@@ -98,7 +100,7 @@ formulario.addEventListener("submit", async function (evento) {
 
     const codigo = campoCodigo.value.trim().toUpperCase();
     const nombre = campoNombre.value.trim();
-    const directorAsociado = campoDirector.value;
+    const director = directoresActivos.find(usuario => usuario.id === campoDirector.value);
     let hayErrores = false;
 
     if (!codigo) {
@@ -109,11 +111,7 @@ formulario.addEventListener("submit", async function (evento) {
         mostrarError(campoNombre, mensajeNombre, "Ingrese el nombre.");
         hayErrores = true;
     }
-    if (!directorAsociado) {
-        mostrarError(campoDirector, mensajeDirector, "Seleccione un director.");
-        hayErrores = true;
-    }
-    if (directorAsociado && !directoresActivos.includes(directorAsociado)) {
+    if (!director) {
         mostrarError(campoDirector, mensajeDirector, "Seleccione un director activo.");
         hayErrores = true;
     }
@@ -126,7 +124,7 @@ formulario.addEventListener("submit", async function (evento) {
 
     botonGuardar.disabled = true;
     try {
-        const datos = { codigo, nombre, directorAsociado };
+        const datos = { codigo, nombre, directorId: director.id, directorAsociado: director.nombre };
         await SGC.Escuelas.guardar(datos, escuelaOriginal);
         mostrarMensajeExito(
             modificando ? "La escuela se modificó con éxito." : "La escuela se guardó con éxito.",
@@ -134,6 +132,7 @@ formulario.addEventListener("submit", async function (evento) {
         );
     } catch (error) {
         if (error.status === 409) mostrarError(campoCodigo, mensajeCodigo, error.message);
+        if (error.campos?.directorAsociado) mostrarError(campoDirector, mensajeDirector, error.campos.directorAsociado);
         mostrarAviso(error.status === 409 ? error.message : "No se pudo guardar la escuela. Intente nuevamente.", "error");
         botonGuardar.disabled = false;
     }

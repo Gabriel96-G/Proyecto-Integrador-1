@@ -18,6 +18,8 @@ function crearControladorCatalogo({
     recurso,
     campoCurso,
     camposAdicionales = {},
+    camposLectura = [],
+    completarDatos,
     articulo = 'la',
     codigoValido = codigo => /^\d+$/.test(codigo),
     mensajeCodigo = 'Ingrese un código numérico válido.',
@@ -31,7 +33,7 @@ function crearControladorCatalogo({
         nombre: 'El nombre es obligatorio.',
         ...camposAdicionales
     };
-    const camposPublicos = Object.fromEntries(Object.keys(errores).map(campo => [campo, 1]));
+    const camposPublicos = Object.fromEntries([...Object.keys(errores), ...camposLectura].map(campo => [campo, 1]));
     const inexistente = articulo[0].toUpperCase() + articulo.slice(1) + ' ' + recurso +
         (femenino ? ' seleccionada' : ' seleccionado') + ' no existe.';
     const idInvalido = 'El identificador de ' + articulo + ' ' + recurso + ' no es válido.';
@@ -91,6 +93,7 @@ function crearControladorCatalogo({
             nombreNormalizado: normalizarNombre(campos.nombre),
             actualizado: new Date()
         };
+        if (completarDatos) Object.assign(datos, await completarDatos(db, req.body, campos));
         const duplicado = campo => res.status(409).json({
             campo,
             mensaje: 'Ya existe ' + articulo + ' ' + recurso + ' con este ' + (campo === 'codigo' ? 'código.' : 'nombre.')
