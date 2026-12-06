@@ -14,6 +14,7 @@ const mensajeResultado = document.getElementById("mensaje-resultado");
 let codigoOriginal = new URLSearchParams(window.location.search).get("codigo");
 const modificando = codigoOriginal !== null;
 let escuelaOriginal = null;
+let directoresActivos = [];
 
 function mostrarError(campo, lugarMensaje, texto) {
     campo.classList.add("is-invalid");
@@ -50,18 +51,19 @@ function agregarDirector(nombre) {
     }
 }
 
-function nombresDirectoresActivos() {
-    return SGC.Datos.leer("usuarios")
-        .filter(u => u.rol === "director" && (!u.estado || u.estado === "activo"))
-        .map(u => [u.nombre, u.primerApellido, u.segundoApellido].filter(Boolean).join(" "));
-}
-
 async function cargarFormulario() {
+    botonGuardar.disabled = true;
     try {
-        nombresDirectoresActivos().forEach(agregarDirector);
-        if (!modificando) return;
+        const usuarios = await SGC.Api.pedir("usuarios");
+        directoresActivos = usuarios
+            .filter(usuario => usuario.rol === "director" && usuario.estado === "activo")
+            .map(usuario => [usuario.nombre, usuario.primerApellido, usuario.segundoApellido].filter(Boolean).join(" "));
+        directoresActivos.forEach(agregarDirector);
+        if (!modificando) {
+            botonGuardar.disabled = false;
+            return;
+        }
 
-        botonGuardar.disabled = true;
         SGC.Idioma.texto(document.querySelector("title"), "Modificar escuela");
         SGC.Idioma.texto(document.getElementById("titulo-escuela"), "Modificar escuela");
         SGC.Idioma.texto(document.getElementById("ruta-escuela"), "Catálogos / Escuelas / Modificar registro");
@@ -111,7 +113,7 @@ formulario.addEventListener("submit", async function (evento) {
         mostrarError(campoDirector, mensajeDirector, "Seleccione un director.");
         hayErrores = true;
     }
-    if (directorAsociado && !nombresDirectoresActivos().includes(directorAsociado)) {
+    if (directorAsociado && !directoresActivos.includes(directorAsociado)) {
         mostrarError(campoDirector, mensajeDirector, "Seleccione un director activo.");
         hayErrores = true;
     }
