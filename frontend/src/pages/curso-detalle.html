@@ -6,7 +6,10 @@
 
     <title data-i18n="consultarCursoSgc">Consultar curso | SGC</title>
 
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css"
+          integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
     <link rel="stylesheet" href="../css/estilos.css">
+    <script src="../js/plantilla-bootstrap.js" defer></script>
 
     <script src="../js/traducciones.js" defer=""></script>
     <script src="../js/idioma.js" defer=""></script>
@@ -16,7 +19,7 @@
     <script src="../js/curso-detalle.js" defer=""></script>
 </head>
 
-<body class="pagina-sgc">
+<body class="con-bootstrap">
 
     <a class="salto-contenido" href="#contenido" data-i18n="saltarAlContenido">
         Saltar al contenido
@@ -24,65 +27,9 @@
 
     <div class="aplicacion" id="panel-detalle" hidden="">
 
-        <!-- Encabezado institucional -->
-        <header class="cabecera">
+        <header class="navbar navbar-expand-md cabecera" data-raiz="../"></header>
 
-            <a class="cabecera__marca" href="inicio.html">
-                <img class="cabecera__logo" src="../img/logo-cenfotec.png" alt="Universidad CENFOTEC">
-            </a>
-
-            <span class="cabecera__nombre" data-i18n="gestionCurricular">
-                Gestión curricular
-            </span>
-
-
-        <form id="formulario-idioma" class="selector-idioma">
-    <label for="idioma" data-i18n="idioma">Idioma</label>
-    <select id="idioma" name="idioma">
-        <option value="es" lang="es">Español</option>
-        <option value="en" lang="en">English</option>
-    </select>
-    <button type="submit" data-i18n="aplicarIdioma">Aplicar</button>
-    <span class="selector-idioma__estado" id="estado-idioma" role="status" aria-live="polite"></span>
-</form></header>
-
-        <!-- Menú principal -->
-        <nav class="navegacion" aria-label="Menú principal" data-i18n-aria-label="menuPrincipal">
-
-            <details class="navegacion__desplegable" open="">
-                <summary class="navegacion__alternar" data-i18n="menu">
-                    Menú
-                </summary>
-
-                <ul class="navegacion__lista">
-
-                    <li class="navegacion__item">
-                        <a class="navegacion__enlace" href="inicio.html">
-                            <img class="icono-menu" src="../img/inicio.svg" alt=""> <span data-i18n="inicio">Inicio</span> </a>
-                    </li>
-
-                    <li class="navegacion__item">
-                        <a class="navegacion__enlace" href="usuarios.html">
-                            <img class="icono-menu" src="../img/usuarios.svg" alt=""> <span data-i18n="usuarios">Usuarios</span> </a>
-                    </li>
-
-                    <li class="navegacion__item">
-                        <a class="navegacion__enlace" href="catalogos.html">
-                            <img class="icono-menu" src="../img/catalogos.svg" alt=""> <span data-i18n="catalogos">Catálogos</span> </a>
-                    </li>
-
-                    <li class="navegacion__item">
-                        <a class="navegacion__enlace" href="cursos.html" aria-current="page">
-                            <img class="icono-menu" src="../img/cursos.svg" alt=""> <span data-i18n="cursos">Cursos</span> </a>
-                    </li>
-
-                </ul>
-            </details>
-
-            <a class="navegacion__salir" href="login.html">
-                <img class="icono-menu" src="../img/cerrar.svg" alt=""> <span data-i18n="cerrarSesion">Cerrar sesión</span> </a>
-
-        </nav>
+        <nav class="navbar-expand-md navegacion" aria-label="Menú principal" data-i18n-aria-label="menuPrincipal" data-seccion="cursos"></nav>
 
         <!-- Contenido principal -->
         <main class="contenido" id="contenido">
@@ -96,7 +43,7 @@
             </header>
 
             <!-- Mensajes del sistema -->
-            <p class="aviso" id="aviso-detalle" role="status" aria-live="polite" hidden=""></p>
+            <p class="alert alert-info aviso" id="aviso-detalle" role="status" aria-live="polite" hidden=""></p>
 
             <!-- Información completa del curso -->
             <div class="catalogo-formulario" id="contenido-detalle" hidden="">
@@ -210,16 +157,16 @@
                     <!-- Acciones -->
                     <div class="formulario__acciones">
 
-                        <button type="button" id="desactivar-curso" class="boton boton--secundario" data-i18n="desactivarCurso" hidden>Desactivar curso</button>
-                        <a class="boton boton--principal" id="editar-curso" href="cursos.html" data-i18n="modificarCurso" hidden>
+                        <button type="button" id="desactivar-curso" class="btn btn-outline-secondary boton boton--secundario" data-i18n="desactivarCurso" hidden>Desactivar curso</button>
+                        <a class="btn btn-primary boton boton--principal" id="editar-curso" href="cursos.html" data-i18n="modificarCurso" hidden>
                             Modificar curso
                         </a>
 
-                        <button type="button" class="boton boton--principal" id="aprobar-curso" data-i18n="aprobarCurso" hidden>
+                        <button type="button" class="btn btn-primary boton boton--principal" id="aprobar-curso" data-i18n="aprobarCurso" hidden>
                             Aprobar curso
                         </button>
 
-                        <a class="boton boton--secundario" href="cursos.html" data-i18n="volverAlListado">
+                        <a class="btn btn-outline-secondary boton boton--secundario" href="cursos.html" data-i18n="volverAlListado">
                             Volver al listado
                         </a>
 
@@ -236,8 +183,8 @@
                 <h2 id="titulo-aprobacion" data-i18n="aprobarCurso">Aprobar curso</h2>
                 <p id="pregunta-aprobacion" data-i18n="confirmarAprobacionCurso">¿Confirma la aprobación de este curso?</p>
                 <form method="dialog" class="acciones">
-                    <button type="submit" value="cancelar" class="boton boton--secundario" autofocus data-i18n="cancelar">Cancelar</button>
-                    <button type="submit" value="aprobar" class="boton boton--principal" data-i18n="aprobarCurso">Aprobar curso</button>
+                    <button type="submit" value="cancelar" class="btn btn-outline-secondary boton boton--secundario" autofocus data-i18n="cancelar">Cancelar</button>
+                    <button type="submit" value="aprobar" class="btn btn-primary boton boton--principal" data-i18n="aprobarCurso">Aprobar curso</button>
                 </form>
             </dialog>
 
@@ -245,14 +192,14 @@
                 <h2 id="titulo-baja" data-i18n="desactivarCurso">Desactivar curso</h2>
                 <p id="pregunta-baja"></p>
                 <form method="dialog" class="acciones">
-                    <button type="submit" value="cancelar" class="boton boton--secundario" autofocus data-i18n="cancelar">Cancelar</button>
-                    <button type="submit" value="desactivar" class="boton boton--principal" data-i18n="desactivarCurso">Desactivar curso</button>
+                    <button type="submit" value="cancelar" class="btn btn-outline-secondary boton boton--secundario" autofocus data-i18n="cancelar">Cancelar</button>
+                    <button type="submit" value="desactivar" class="btn btn-primary boton boton--principal" data-i18n="desactivarCurso">Desactivar curso</button>
                 </form>
             </dialog>
 
         </main>
     </div>
-
-
-
-</body></html>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"
+            integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu" crossorigin="anonymous" defer></script>
+</body>
+</html>
