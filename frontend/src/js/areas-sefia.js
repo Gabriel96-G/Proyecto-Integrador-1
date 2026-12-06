@@ -33,11 +33,6 @@
         } else SGC.Idioma.texto(codigo, 'Se asigna al guardar');
     }
     catch (error) { fallo(error); guardar.disabled = true; }
-    window.addEventListener('storage', () => {
-        if (modificando) return;
-        try { SGC.Idioma.texto(codigo, 'Se asigna al guardar'); }
-        catch (error) { fallo(error); guardar.disabled = true; }
-    });
     formulario.addEventListener('input', () => {
         if (guardado) { document.getElementById('aviso').hidden = true; guardado = false; }
     });

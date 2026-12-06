@@ -145,6 +145,7 @@ async function guardar() {
 
 formulario.addEventListener("submit", evento => {
     evento.preventDefault();
-    SGC.CatalogosCurso.conBloqueo(guardar);
+    if (navigator.locks) navigator.locks.request("sgc-cursos", guardar);
+    else guardar();
 });
 formulario.addEventListener("input", limpiarMensajes);

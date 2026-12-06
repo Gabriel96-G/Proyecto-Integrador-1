@@ -48,12 +48,6 @@
         cargarEscuelas();
         if (actual) escuela.value = actual.escuela;
     } catch (error) { fallo(error); guardar.disabled = true; }
-    window.addEventListener('storage', evento => {
-        if (!cargado) return;
-        if (evento.key === 'escuelas' || evento.key === null) {
-            try { cargarEscuelas(); } catch (error) { fallo(error); guardar.disabled = true; }
-        }
-    });
     formulario.addEventListener('input', () => {
         if (guardado) { document.getElementById('aviso').hidden = true; guardado = false; }
     });

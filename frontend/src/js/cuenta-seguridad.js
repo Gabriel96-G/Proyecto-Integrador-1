@@ -56,7 +56,7 @@
                     correo: correoRecuperacion, codigo: campo('codigo').value.trim(), nuevaContrasena: campo('nuevaContrasena').value
                 });
                 formulario.reset(); formulario.hidden = true;
-                sessionStorage.removeItem('sgcToken'); sessionStorage.removeItem('usuarioActual');
+                sessionStorage.removeItem('usuarioActual');
                 mostrar(resultado.mensaje, true);
                 document.querySelector('a[href="login.html"]').focus();
             }

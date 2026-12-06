@@ -63,7 +63,6 @@
         } catch (error) { fallo(error); }
     }
     buscar.addEventListener('input', listar);
-    window.addEventListener('storage', listar);
     window.addEventListener('pageshow', listar);
     listar();
 })().catch(SGC.Datos.mostrarFallo);

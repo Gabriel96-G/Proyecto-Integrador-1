@@ -320,6 +320,5 @@
   filtroDesde.addEventListener("change", iniciar);
   filtroHasta.addEventListener("change", iniciar);
   window.addEventListener("pageshow", iniciar);
-  window.addEventListener("storage", iniciar);
   iniciar();
 })();

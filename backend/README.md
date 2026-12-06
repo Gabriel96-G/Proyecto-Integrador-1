@@ -1,6 +1,6 @@
 # API del Sistema de Gestión Curricular
 
-Servidor compartido del equipo. Cursos, sesiones y los catálogos migrados usan MongoDB Atlas.
+Servidor compartido del equipo. Los usuarios, los cursos y los catálogos se guardan en MongoDB Atlas. Las sesiones activas se mantienen en la memoria del servidor.
 
 ## Configuración local
 

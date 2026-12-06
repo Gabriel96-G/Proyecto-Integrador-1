@@ -6,10 +6,10 @@
     const cuerpo = document.getElementById('registros');
     const cantidad = document.getElementById('cantidad');
     const vacio = document.getElementById('vacio');
-    const agregarEliminar = SGC.EliminacionCatalogo.preparar('tematica', listar, buscar, {
-        comprobar: false,
-        eliminar: registro => SGC.Datos.eliminar('tematicas', registro.id)
-    });
+    const agregarEliminar = SGC.EliminacionCatalogo.preparar(
+        listar, buscar,
+        registro => SGC.Datos.eliminar('tematicas', registro.id)
+    );
     const normalizar = texto => String(texto ?? '').trim().normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
@@ -58,8 +58,5 @@
 
     buscar.addEventListener('input', listar);
     window.addEventListener('pageshow', listar);
-    window.addEventListener('storage', evento => {
-        if (evento.key === 'tematicas' || evento.key === null) listar();
-    });
     listar();
 })().catch(SGC.Datos.mostrarFallo);

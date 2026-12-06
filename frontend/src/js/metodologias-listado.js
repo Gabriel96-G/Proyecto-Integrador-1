@@ -9,10 +9,10 @@ document.addEventListener("DOMContentLoaded", function () {
   const cuerpoTabla = document.getElementById("cuerpo-tabla-metodologias");
   const mensajeListado = document.getElementById("mensaje-listado");
   const campoBusqueda = document.getElementById("buscar-metodologias");
-  const agregarEliminar = SGC.EliminacionCatalogo.preparar("metodologia", cargarMetodologias, campoBusqueda, {
-    comprobar: false,
-    eliminar: ({ id }) => SGC.Api.pedir("metodologias/" + encodeURIComponent(id), "DELETE"),
-  });
+  const agregarEliminar = SGC.EliminacionCatalogo.preparar(
+    cargarMetodologias, campoBusqueda,
+    ({ id }) => SGC.Api.pedir("metodologias/" + encodeURIComponent(id), "DELETE")
+  );
   let cargaActual = 0;
   let registros = null;
 

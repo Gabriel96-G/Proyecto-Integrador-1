@@ -70,9 +70,6 @@
         } catch (error) { if (error.campos) SGC.UI.errores(formulario, error.campos); else SGC.UI.fallo(error); }
         finally { guardar.disabled = false; }
     });
-    window.addEventListener('storage', evento => {
-        if (evento.key === 'tematicas' || evento.key === null) actualizarCodigo();
-    });
     if (modificando) {
         SGC.Idioma.texto(document.querySelector('title'), 'Modificar temática | SGC');
         SGC.Idioma.texto(document.getElementById('titulo'), 'Modificar temática');

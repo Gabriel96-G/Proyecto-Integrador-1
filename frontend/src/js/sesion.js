@@ -22,14 +22,8 @@ SGC.Sesion = (() => {
 
     function comprobar() {
         try {
-            const sesion = JSON.parse(sessionStorage.getItem("usuarioActual"));
-            if (!sesion?.id) return salir();
-            const usuarios = sesion.origen === "api" ? [sesion] :
-    SGC.Datos ? SGC.Datos.leer("usuarios") :
-                (JSON.parse(localStorage.getItem("usuarios")) ??
-                 JSON.parse(localStorage.getItem("sgc.aylin.sprint1.v1"))?.usuarios ?? []);
-            const usuario = usuarios.find(u => String(u.id) === String(sesion.id));
-            if (!usuario || !roles.includes(usuario.rol) || usuario.rol !== sesion.rol ||
+            const usuario = JSON.parse(sessionStorage.getItem("usuarioActual"));
+            if (!usuario?.id || usuario.origen !== "api" || !roles.includes(usuario.rol) ||
                 (usuario.estado && usuario.estado !== "activo")) return salir();
 
             const pagina = location.pathname.split("/").pop();
@@ -76,9 +70,6 @@ if (!document.getElementById("formulario-login")) {
         SGC.Sesion.salir();
     }
 });
-    window.addEventListener("storage", evento => {
-        if (evento.key === "usuarios" || evento.key === null) SGC.Sesion.comprobar();
-    });
     document.addEventListener("click", async evento => {
         if (evento.target.closest("a.navegacion__salir")) {
             evento.preventDefault();
