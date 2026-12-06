@@ -11,7 +11,10 @@ SGC.Api = (() => {
             cache: metodo === "GET" ? "no-store" : "default"
         };
 
-        if (datos !== undefined) {
+        if (datos instanceof Blob) {
+            opciones.headers["Content-Type"] = "application/octet-stream";
+            opciones.body = datos;
+        } else if (datos !== undefined) {
             opciones.headers["Content-Type"] = "application/json";
             opciones.body = JSON.stringify(datos);
         }
