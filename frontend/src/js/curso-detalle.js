@@ -7,6 +7,8 @@
   const nombreCurso = document.getElementById("nombre-curso");
   const editarCurso = document.getElementById("editar-curso");
 
+  const baja = document.getElementById("desactivar-curso");
+  const volver = document.querySelector('#contenido-detalle a[href="cursos.html"][data-i18n="volverAlListado"]');
   const parametros = new URLSearchParams(window.location.search);
   const idCurso = parametros.get("id");
   let catalogosApi = {};
@@ -236,7 +238,14 @@
       const curso = SGC.CursosDatos.desdeApi(registro);
       catalogosApi = await SGC.Api.pedir("cursos/catalogos");
       const { escuelas, escuelasEditables } = catalogosApi;
-      editarCurso.hidden = curso.estadoElaboracion === "pendienteRevision" ||
+      const inactivo = catalogosApi.estadosCurso.some(e => e.claveSistema === "inactivo" && e.id === curso.estado);
+      const puedeDesactivar = ["administrador", "desarrollo"].includes(sesion.rol);
+      baja.hidden = !puedeDesactivar || inactivo;
+      if (inactivo && puedeDesactivar) {
+        volver.href = "cursos.html?vista=historial";
+        SGC.Idioma.texto(volver, "Historial de cursos inactivos");
+      }
+      editarCurso.hidden = inactivo || curso.estadoElaboracion === "pendienteRevision" ||
         !escuelasEditables.includes(curso.escuela);
       mostrarDetalle(curso, escuelas);
       panel.hidden = false;
@@ -251,6 +260,31 @@
       panel.hidden = false;
     }
   }
+
+  const dialogoBaja = document.getElementById("confirmar-baja");
+  baja.addEventListener("click", () => {
+    if (baja.disabled || dialogoBaja.open) return;
+    document.getElementById("pregunta-baja").textContent =
+      SGC.Idioma.t("confirmarDesactivarCurso", { nombre: nombreCurso.textContent });
+    dialogoBaja.returnValue = "";
+    dialogoBaja.showModal();
+  });
+
+  dialogoBaja.addEventListener("close", async () => {
+    if (dialogoBaja.returnValue !== "desactivar" || baja.disabled) return;
+    baja.disabled = true;
+    try {
+      await SGC.Api.pedir("cursos/" + encodeURIComponent(idCurso) + "/desactivar", "POST");
+      baja.hidden = editarCurso.hidden = true;
+      await iniciar();
+      mostrarAviso("El curso se desactivó correctamente.");
+    } catch (error) {
+      if (error.status === 401) return window.location.replace("login.html");
+      mostrarAviso(error.message);
+    } finally {
+      baja.disabled = false;
+    }
+  });
 
   iniciar();
 })();
