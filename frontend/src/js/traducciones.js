@@ -832,4 +832,6 @@ SGC.Traducciones = {
     estadoUsuarioAyuda: ["Una cuenta inactiva no puede iniciar sesión.", "An inactive account cannot sign in."],
     seleccioneUnEstadoValido: ["Seleccione un estado válido.", "Select a valid status."],
     noPuedeDesactivarSuPropiaCuenta: ["No puede desactivar su propia cuenta.", "You cannot deactivate your own account."],
+    limiteTextoSugerencia: ["El texto supera el límite del campo.", "The text exceeds the field limit."],
+    limiteResultadoSugerencia: ["La sugerencia supera el límite del campo. Inténtelo de nuevo.", "The suggestion exceeds the field limit. Please try again."],
 };

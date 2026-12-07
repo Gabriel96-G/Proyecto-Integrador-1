@@ -19,6 +19,7 @@
     <script src="../js/cursos-validacion.js" defer=""></script>
     <script src="../js/cursos-datos.js" defer=""></script>
     <script src="../js/api.js" defer></script>
+    <script src="../js/sugerencias.js" defer></script>
     <script src="../js/curso-formulario.js" defer=""></script>
     <script src="../js/sesion.js" defer=""></script>
 </head>
@@ -300,7 +301,7 @@
                             </label>
 
                             <textarea class="formulario__control form-control" id="descripcionCorta" name="descripcionCorta" rows="3"
-                                maxlength="250" aria-describedby="descripcionCorta-mensaje"></textarea>
+                                maxlength="250" data-sugerir="la descripción corta de un curso" aria-describedby="descripcionCorta-mensaje"></textarea>
 
                             <p class="formulario__mensaje" id="descripcionCorta-mensaje"
                                 data-error-for="descripcionCorta" aria-live="polite"></p>
@@ -312,7 +313,7 @@
                             </label>
 
                             <textarea class="formulario__control form-control" id="metadescripcion" name="metadescripcion" rows="3"
-                                maxlength="155" aria-describedby="metadescripcion-mensaje"></textarea>
+                                maxlength="155" data-sugerir="la metadescripción de un curso" aria-describedby="metadescripcion-mensaje"></textarea>
 
                             <p class="formulario__mensaje" id="metadescripcion-mensaje" data-error-for="metadescripcion"
                                 aria-live="polite"></p>
@@ -324,7 +325,7 @@
                             </label>
 
                             <textarea class="formulario__control form-control" id="descripcionLarga" name="descripcionLarga"
-                                rows="5"></textarea>
+                                rows="5" data-sugerir="la descripción larga de un curso"></textarea>
                         </div>
 
                         <div class="formulario__campo">
