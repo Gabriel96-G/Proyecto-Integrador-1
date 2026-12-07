@@ -13,6 +13,8 @@ SGC.Traducciones = {
     limitesImportacion: ["Máximo 2 MB y 500 filas. CSV en UTF-8, separado por coma o punto y coma. Excel con una sola hoja de datos, sin fórmulas.", "Up to 2 MB and 500 rows. UTF-8 CSV separated by commas or semicolons. Excel with one data worksheet and no formulas."],
     columnasImportacion: ["Encabezados: nombre,descripcion. El nombre es obligatorio y la descripción opcional. El código se asigna al guardar.", "Headers: nombre,descripcion. Name is required and description is optional. The code is assigned when saved."],
     columnasCasasImportacion: ["Encabezados: codigo,nombre. Ambos son obligatorios; el código debe ser numérico.", "Headers: codigo,nombre. Both are required; the code must be numeric."],
+    columnasImportacionNumerica: ["Encabezados: codigo,nombre,descripcion. Todos son obligatorios; el código debe ser numérico.", "Headers: codigo,nombre,descripcion. All are required; the code must be numeric."],
+    columnasImportacionEstado: ["Encabezados: codigo,nombre,descripcion. Todos son obligatorios; el código admite letras, números y guiones.", "Headers: codigo,nombre,descripcion. All are required; the code accepts letters, numbers and hyphens."],
     importarArchivo: ["Importar archivo", "Import file"],
     importandoArchivo: ["Importando archivo. Espere a que termine.", "Importing file. Please wait until it finishes."],
     resultadoImportacion: ["Resultado de la importación", "Import results"],
