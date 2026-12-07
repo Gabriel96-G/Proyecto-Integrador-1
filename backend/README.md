@@ -109,7 +109,14 @@ Este modo sirve únicamente para `prueba@ucenfotec.ac.cr` y solicitudes desde la
 
 ## Sugerencias de descripción con Gemini (HU-57)
 
-Configure `GEMINI_API_KEY` y `GEMINI_MODELO` en el backend con los valores del laboratorio 16 y reinicie la API. Ingrese como administrador, abra el formulario de **Estados del curso** o **Niveles de complejidad**, escriba una descripción y elija **Sugerir mejora**. El navegador llama a `POST /api/sugerencias`; solo el backend consulta a Gemini. **Usar sugerencia** copia el texto al formulario; **Descartar** conserva el original. El registro solo cambia al guardarlo.
+Configure `GEMINI_API_KEY` y `GEMINI_MODELO` en el backend con los valores del laboratorio 16 y reinicie la API. El navegador llama a `POST /api/sugerencias`; solo el backend consulta a Gemini.
+
+- **Cursos:** Administración, Desarrollo Curricular y Dirección pueden solicitar sugerencias para la descripción corta (hasta 250 caracteres), la metadescripción (hasta 155) y la descripción larga (hasta 2000 para este servicio).
+- **Estados del curso y Niveles de complejidad:** solo Administración puede solicitar sugerencias para sus descripciones.
+
+Para probarlo, abra el formulario con uno de los roles permitidos, escriba un texto y elija **Sugerir mejora**. Compruebe que la propuesta aparece sin reemplazar el original. **Descartar** conserva el texto; solicite otra propuesta y elija **Usar sugerencia** para copiarla al campo correspondiente. El registro solo cambia al guardarlo con el botón habitual del formulario.
+
+Compruebe también que, ante un error del servicio o falta de respuesta, aparece un aviso y se conserva el texto original. Para verificar el caso de servicio sin configurar, reinicie la API local sin una de las variables de Gemini, solicite una sugerencia y luego restaure la configuración.
 
 ## Si algo no funciona
 
