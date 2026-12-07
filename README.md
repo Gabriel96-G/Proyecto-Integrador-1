@@ -44,7 +44,7 @@ Si el equipo cambió la contraseña, use la nueva. Modificar la variable o volve
 
 - [Preparar la base y la cuenta administradora](backend/README.md#preparar-la-base-y-la-cuenta-administradora): para una instalación nueva. No hay que hacerlo en cada arranque.
 - [Cambiar o recuperar una contraseña](backend/README.md#cambio-y-recuperación-de-contraseña): envío por correo y prueba en la terminal con la cuenta de demostración.
-- [Probar las sugerencias de Gemini](backend/README.md#sugerencias-de-descripción-con-gemini-hu-57): mejorar una descripción de estado del curso o nivel de complejidad.
+- [Probar las sugerencias de Gemini](backend/README.md#sugerencias-de-descripción-con-gemini-hu-57): mejorar descripciones de cursos, estados del curso o niveles de complejidad.
 - [Rutas de cursos y catálogos](backend/README.md#cursos-en-mongodb-atlas): operaciones de consulta y administración.
 
 ## Organización
