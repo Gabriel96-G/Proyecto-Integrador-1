@@ -4,22 +4,40 @@ Proyecto Integrador 1 de la Universidad CENFOTEC. La aplicación permite gestion
 
 ## Ejecutar en Windows
 
-Necesita Git, Node.js (se recomienda 22 LTS o posterior) y acceso a la base del proyecto desde su IP. Si ya tiene el repositorio, abra una terminal en su carpeta principal y comience en el paso 2.
+Necesita Git, Node.js (se recomienda 22 LTS o posterior), Visual Studio Code y acceso a la base del proyecto desde su IP. Si ya tiene el repositorio, abra una terminal en su carpeta principal y comience en el paso 2.
 
-1. Clone el repositorio y entre en la carpeta:
+1. Clone el repositorio, entre en la carpeta y abra Visual Studio Code:
 
    ```powershell
    git clone https://github.com/Gabriel96-G/Proyecto-Integrador-1.git
    cd Proyecto-Integrador-1
+   code .
    ```
 
-2. Instale las dependencias del backend. Repita este paso si cambia el archivo de dependencias después de actualizar el proyecto:
+2. Instale las dependencias del backend:
 
    ```powershell
    npm.cmd ci --prefix backend
    ```
 
-3. Configure `MONGODB_URI` y `SESSION_SECRET` con los valores de desarrollo del equipo. El comando del paso 4 carga `backend/.env`. Si necesita guardar claves propias, siga la [configuración del backend](backend/README.md#configuración-local); no incluya secretos en un commit.
+3. Abra el archivo de configuración:
+
+   ```powershell
+   code backend/.env
+   ```
+
+   Configure las siguientes variables con los valores de desarrollo del equipo:
+
+   ```dotenv
+   MONGODB_URI=CADENA_DE_CONEXION
+   SESSION_SECRET=CLAVE_SECRETA
+   GEMINI_API_KEY=CLAVE_DE_GEMINI
+   GEMINI_MODELO=MODELO_DE_GEMINI
+   ```
+
+   Verifique que la IP del equipo esté autorizada en MongoDB Atlas. Las variables de Gemini son necesarias para utilizar las sugerencias de inteligencia artificial.
+
+   No incluya credenciales privadas en los commits. Para guardar claves propias, consulte la [configuración del backend](backend/README.md#configuración-local).
 
 4. Desde la raíz, inicie el servidor y deje abierta esa terminal:
 
@@ -27,7 +45,9 @@ Necesita Git, Node.js (se recomienda 22 LTS o posterior) y acceso a la base del 
    node --env-file=backend/.env backend/src/app.js
    ```
 
-5. Abra [Iniciar sesión](http://127.0.0.1:4000/pages/login.html). El puerto predeterminado es 4000. Use una cuenta activa de la aplicación; el usuario de Atlas solo sirve para conectar el backend con la base. No necesita Live Server ni un segundo servidor en el puerto 3000.
+5. Abra [Iniciar sesión](http://127.0.0.1:4000/pages/login.html). El puerto predeterminado es 4000. Use una cuenta activa de la aplicación; el usuario de Atlas solo sirve para conectar el backend con la base.
+
+   No necesita Live Server ni un segundo servidor en el puerto 3000.
 
 ## Cuenta de prueba
 
@@ -38,13 +58,15 @@ Para probar las funciones de administración, abra [Iniciar sesión](http://127.
 - **Rol:** administrador.
 - **Estado:** activo.
 
-Si el equipo cambió la contraseña, use la nueva. Modificar la variable o volver a ejecutar el script de preparación no cambia la clave de una cuenta existente. Si desconoce la contraseña vigente, siga los pasos de [recuperación en la terminal](backend/README.md#demostración-local-sin-smtp); la cuenta de prueba no tiene buzón.
+Si desconoce la contraseña vigente, seleccione **¿Olvidó su contraseña?** y solicite el código de recuperación. Durante la ejecución local, el código aparece directamente en la terminal del servidor, sin necesidad de configurar SMTP ni variables adicionales.
+
+Esta modalidad está disponible para las cuentas activas en el entorno local de pruebas y no debe utilizarse en producción.
 
 ## Guías del equipo
 
-- [Preparar la base y la cuenta administradora](backend/README.md#preparar-la-base-y-la-cuenta-administradora): para una instalación nueva. No hay que hacerlo en cada arranque.
-- [Cambiar o recuperar una contraseña](backend/README.md#cambio-y-recuperación-de-contraseña): envío por correo y prueba en la terminal con la cuenta de demostración.
-- [Probar las sugerencias de Gemini](backend/README.md#sugerencias-de-descripción-con-gemini-hu-57): mejorar descripciones de cursos, estados del curso o niveles de complejidad.
+- [Preparar la base y la cuenta administradora](backend/README.md#preparar-la-base-y-la-cuenta-administradora): para una instalación nueva de la base de datos. No hay que hacerlo en cada arranque.
+- [Cambiar o recuperar una contraseña](backend/README.md#cambio-y-recuperación-de-contraseña): recuperación mediante códigos generados en la terminal durante las pruebas locales.
+- [Probar las sugerencias de Gemini](backend/README.md#sugerencias-de-descripción-con-gemini-hu-57): mejorar textos de cursos, estados del curso, niveles de complejidad, áreas SEFIA, temáticas y metodologías de aprendizaje.
 - [Rutas de cursos y catálogos](backend/README.md#cursos-en-mongodb-atlas): operaciones de consulta y administración.
 
 ## Organización
