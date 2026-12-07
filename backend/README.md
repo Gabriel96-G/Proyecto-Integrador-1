@@ -46,6 +46,15 @@ Las consultas, los borradores y las ediciones se guardan en `sgc.cursos`. Para q
 
 Las rutas de Cursos requieren una sesión activa. Para guardar un borrador, envíe `borrador: true` junto con los datos del curso.
 
+## Notificaciones internas del flujo de aprobación (HU-59)
+
+La campana de la cabecera sustituye los avisos de Inicio. Desarrollo Curricular recibe avisos de los cursos enviados a revisión; el director asociado a la escuela y Vicerrectoría reciben avisos cuando se aprueba un curso. Los avisos se guardan en la colección `notificaciones` de MongoDB Atlas y se consultan solo para el destinatario autenticado. No se requiere SMTP.
+
+Los avisos sin leer muestran un indicador y se actualizan al abrir la campana, recuperar el foco de la página o cada 10 segundos con la página visible. Al seleccionar un aviso vigente, el servidor registra la primera lectura y permite abrir el detalle del curso. Las lecturas posteriores conservan el aviso en el historial sin redirigir. Si un curso ya fue aprobado sin que se abriera el aviso de revisión, ese aviso deja de mostrarse; los registros previos permanecen almacenados. La campana muestra hasta 50 avisos accesibles, priorizando los no leídos.
+
+- **Consultar avisos:** `GET /api/notificaciones`.
+- **Marcar como leído:** `PATCH /api/notificaciones/:id/leer`.
+
 ## Escuelas, estados del curso y niveles de complejidad
 
 Estos catálogos se guardan en las colecciones `escuelas`, `estadosCurso` y `nivelesComplejidad` de la base `sgc`. Las rutas requieren una sesión activa con rol `administrador`.

@@ -14,6 +14,22 @@
             data-bs-toggle="collapse" data-bs-target="#menu-principal"
             aria-controls="menu-principal" aria-expanded="false" data-i18n="menu">Menú</button>` :
         '<span class="cabecera__institucion">Universidad CENFOTEC</span>'}
+        ${menu ? `<div class="notificaciones" id="notificaciones-cabecera" hidden>
+            <button type="button" class="btn notificaciones__boton" id="boton-notificaciones"
+                aria-controls="panel-notificaciones" aria-expanded="false"
+                aria-label="Notificaciones" data-i18n-aria-label="campanaNotificaciones">
+                <svg class="icono" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path>
+                    <path d="M10 21a2 2 0 0 0 4 0"></path>
+                </svg>
+                <span id="punto-notificaciones" class="notificaciones__punto-campana" aria-hidden="true" hidden></span>
+            </button>
+            <section class="notificaciones__panel" id="panel-notificaciones" aria-labelledby="titulo-notificaciones" hidden>
+                <h2 id="titulo-notificaciones" data-i18n="campanaNotificaciones">Notificaciones</h2>
+                <p id="estado-notificaciones" class="notificaciones__estado" role="status" hidden></p>
+                <ul id="lista-notificaciones" class="notificaciones__lista"></ul>
+            </section>
+        </div>` : ""}
         <form id="formulario-idioma" class="selector-idioma">
             <label for="idioma" data-i18n="idioma">Idioma</label>
             <select class="form-select" id="idioma" name="idioma">
@@ -63,5 +79,9 @@
             panel.classList.remove("collapse");
             boton.hidden = true;
         }
+        // Todas las pantallas autenticadas comparten esta cabecera.
+        const script = document.createElement("script");
+        script.src = raiz + "js/notificaciones.js";
+        document.head.append(script);
     });
 })();

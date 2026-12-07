@@ -5,8 +5,6 @@ const escuelas = require('./routes/escuelas.routes');
 const niveles = require('./routes/niveles-complejidad.routes');
 const session = require('express-session');
 const sesion = require('./routes/sesion.routes');
-const { obtenerDb } = require('./db');
-const { exigirUsuario } = require('./usuario-autenticado');
 const app = express();
 
 app.use(cors());
@@ -37,15 +35,7 @@ app.use('/api/escuelas', escuelas);
 app.use('/api/sugerencias', require('./routes/sugerencias.routes'));
 app.use('/api/niveles-complejidad', niveles);
 app.use('/api/cursos', require('./routes/cursos.routes'));
-app.get('/api/notificaciones', exigirUsuario, async (req, res) => {
-    const db = await obtenerDb();
-    const notificaciones = await db.collection('notificaciones')
-        .find({ destinatarioId: req.usuario._id }, { projection: { destinatarioId: 0, historialId: 0 } })
-        .sort({ creado: -1, _id: -1 })
-        .limit(50)
-        .toArray();
-    res.set('Cache-Control', 'no-store').json(notificaciones);
-});
+app.use('/api/notificaciones', require('./routes/notificaciones.routes'));
 app.use('/api/metodologias', require('./routes/metodologias.routes'));
 app.use('/api/casas-certificadoras', require('./routes/casas-certificadoras.routes'));
 app.use('/api/auth', require('./routes/contrasenas.routes'));

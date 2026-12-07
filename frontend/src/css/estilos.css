@@ -72,6 +72,77 @@ img { display: block; height: auto; }
   vertical-align: middle;
 }
 
+/* HU-59: campana y panel de notificaciones compartidos. */
+.notificaciones { position: relative; color: var(--color-texto); }
+.notificaciones__boton.btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  color: var(--color-principal);
+  background: var(--color-superficie);
+  border: 1px solid var(--color-separador);
+  border-radius: 8px;
+}
+.notificaciones__boton.btn:hover { background: var(--color-seleccion); color: var(--color-principal); }
+.notificaciones__punto-campana, .notificaciones__punto-fila {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--color-accion);
+}
+.notificaciones__punto-campana {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  background: var(--color-error);
+  box-shadow: 0 0 0 2px var(--color-superficie);
+}
+.notificaciones__panel {
+  position: absolute;
+  z-index: 1040;
+  top: calc(100% + 8px);
+  right: 0;
+  width: min(350px, calc(100vw - 32px));
+  padding: 12px;
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  border: 1px solid var(--color-separador);
+  border-radius: 12px;
+  box-shadow: 0 8px 28px rgba(23, 38, 60, .18);
+}
+.notificaciones__panel h2 { font-size: 18px; margin-bottom: 10px; }
+.notificaciones__estado { font-size: 14px; color: var(--color-texto-secundario); padding: 8px; }
+.notificaciones__lista { list-style: none; margin: 0; padding: 0; max-height: min(360px, 55vh); overflow-y: auto; }
+.notificaciones__lista li + li { border-top: 1px solid var(--color-separador); }
+.notificaciones__fila {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  text-align: left;
+  padding: 12px;
+  color: var(--color-texto-secundario);
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+.notificaciones__fila--nueva { color: var(--color-texto); background: var(--color-seleccion); font-weight: 600; }
+.notificaciones__fila--nueva:hover { box-shadow: inset 0 0 0 1px var(--color-accion); }
+.notificaciones__fila--nueva:focus-visible { outline: 2px solid var(--color-accion); outline-offset: -2px; }
+.notificaciones__datos { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 400; }
+@media (max-width: 767px) {
+  .cabecera { position: relative; }
+  .notificaciones { position: static; }
+  .notificaciones__panel { left: 0; right: 0; width: 100%; }
+}
+
 /* Cabecera blanca y marca azul. */
 .cabecera {
   display: flex;
