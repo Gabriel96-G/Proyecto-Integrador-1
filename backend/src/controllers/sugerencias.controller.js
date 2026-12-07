@@ -6,7 +6,12 @@ const contextosCurso = {
     'la metadescripción de un curso': 155,
     'la descripción larga de un curso': 2000
 };
-const contextosCatalogo = ['la descripción de un estado del curso', 'la descripción de un nivel de complejidad'];
+const contextosCatalogo = [
+    'la descripción de un estado del curso',
+    'la descripción de un nivel de complejidad',
+    'la descripción de un área S.E.F.I.A.',
+    'la descripción de una temática'
+];
 
 async function sugerir(req, res) {
     const { texto, contexto } = req.body || {};
