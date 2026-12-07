@@ -1,3 +1,133 @@
+// Convierte los avisos nativos del navegador en alertas del sistema, sin omitir sus restricciones.
+(() => {
+    const estados = new Map();
+    let siguienteId = 0;
+
+    function etiqueta(campo) {
+        return campo.labels?.[0]?.textContent.trim().replace(/\s*\*\s*$/, '') || campo.name || campo.id || '';
+    }
+
+    function mensaje(campo) {
+        const v = campo.validity;
+        const nombre = etiqueta(campo);
+        if (v.valueMissing) return `Complete el campo ${nombre}.`;
+        if (v.typeMismatch && campo.type === 'email') return 'Ingrese un correo electrónico válido.';
+        if (campo.autocomplete === 'one-time-code') return 'Ingrese un código de recuperación de seis dígitos.';
+        if (v.tooShort) return `El campo ${nombre} debe tener al menos ${campo.minLength} caracteres.`;
+        if (v.tooLong) return `El campo ${nombre} admite hasta ${campo.maxLength} caracteres.`;
+        if (v.rangeUnderflow) return `El campo ${nombre} debe ser mayor o igual que ${campo.min}.`;
+        if (v.rangeOverflow) return `El campo ${nombre} debe ser menor o igual que ${campo.max}.`;
+        return `Revise el valor del campo ${nombre}.`;
+    }
+
+    function estado(formulario) {
+        if (estados.has(formulario)) return estados.get(formulario);
+        // En autenticación se reutiliza la misma alerta que muestra las respuestas de la API.
+        const cuenta = ['formulario-login', 'cambiar-clave', 'recuperar-clave'].includes(formulario.id);
+        let aviso = cuenta && (formulario.querySelector('#mensaje-login') || document.getElementById('aviso'));
+        if (!aviso) {
+            aviso = document.createElement('p');
+            aviso.id = 'aviso-validacion-' + ++siguienteId;
+            aviso.hidden = true;
+            formulario.prepend(aviso);
+        }
+        const datos = { formulario, aviso, campos: new Map(), pendiente: false, ultimo: null };
+        estados.set(formulario, datos);
+        return datos;
+    }
+
+    function marcar(campo, datos) {
+        if (!datos.campos.has(campo)) {
+            const descripciones = (campo.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
+            datos.campos.set(campo, {
+                clase: campo.classList.contains('is-invalid'), aria: campo.getAttribute('aria-invalid'),
+                descripcion: descripciones.includes(datos.aviso.id)
+            });
+            if (!descripciones.includes(datos.aviso.id)) {
+                campo.setAttribute('aria-describedby', [...descripciones, datos.aviso.id].join(' '));
+            }
+        }
+        campo.classList.add('is-invalid');
+        campo.setAttribute('aria-invalid', 'true');
+    }
+
+    function desmarcar(campo, datos) {
+        const anterior = datos.campos.get(campo);
+        if (!anterior) return;
+        if (!anterior.clase) campo.classList.remove('is-invalid');
+        if (anterior.aria === null) campo.removeAttribute('aria-invalid');
+        else campo.setAttribute('aria-invalid', anterior.aria);
+        if (!anterior.descripcion) {
+            const descripciones = (campo.getAttribute('aria-describedby') || '').split(/\s+/)
+                .filter(id => id && id !== datos.aviso.id);
+            if (descripciones.length) campo.setAttribute('aria-describedby', descripciones.join(' '));
+            else campo.removeAttribute('aria-describedby');
+        }
+        datos.campos.delete(campo);
+    }
+
+    function esNuestroAviso(datos) {
+        const original = window.SGC?.Idioma?.original(datos.aviso) ?? datos.aviso.textContent;
+        return datos.ultimo !== null && original === datos.ultimo;
+    }
+
+    function limpiar(datos) {
+        for (const campo of datos.campos.keys()) desmarcar(campo, datos);
+        if (esNuestroAviso(datos)) datos.aviso.hidden = true;
+        datos.ultimo = null;
+    }
+
+    function actualizar(datos, enfocar = false) {
+        for (const campo of datos.campos.keys()) {
+            if (!campo.willValidate || campo.validity.valid) desmarcar(campo, datos);
+        }
+        const campos = [...datos.campos.keys()];
+        if (!campos.length) { limpiar(datos); return; }
+        if (!enfocar && !esNuestroAviso(datos)) { limpiar(datos); return; }
+        const primero = campos.find(campo => campo.getClientRects().length) || campos[0];
+        datos.ultimo = mensaje(primero);
+        datos.aviso.className = 'alert alert-danger aviso aviso--error';
+        datos.aviso.setAttribute('role', 'alert');
+        if (window.SGC?.Idioma) SGC.Idioma.texto(datos.aviso, datos.ultimo);
+        else datos.aviso.textContent = datos.ultimo;
+        datos.aviso.hidden = false;
+        if (enfocar) primero.focus();
+    }
+
+    // invalid no burbujea: se escucha en captura, tanto al enviar como al usar checkValidity().
+    document.addEventListener('invalid', evento => {
+        const campo = evento.target;
+        if (!campo.form || !campo.validity) return;
+        evento.preventDefault(); // Evita el globo nativo, pero el formulario sigue siendo inválido.
+        const datos = estado(campo.form);
+        marcar(campo, datos);
+        if (datos.pendiente) return;
+        datos.pendiente = true;
+        setTimeout(() => {
+            datos.pendiente = false;
+            actualizar(datos, true);
+        }, 0);
+    }, true);
+
+    for (const tipo of ['input', 'change']) {
+        document.addEventListener(tipo, evento => {
+            const datos = estados.get(evento.target.form);
+            if (datos?.campos.has(evento.target) && !datos.pendiente) actualizar(datos);
+        }, true);
+    }
+    document.addEventListener('submit', evento => {
+        const datos = estados.get(evento.target);
+        if (datos && !datos.pendiente) limpiar(datos);
+    }, true);
+    document.addEventListener('reset', evento => {
+        const datos = estados.get(evento.target);
+        if (datos) limpiar(datos);
+    }, true);
+    window.addEventListener('idioma:cambiado', () => {
+        for (const datos of estados.values()) if (datos.campos.size && !datos.pendiente) actualizar(datos);
+    });
+})();
+
 // Se ejecuta antes de idioma.js y sesion.js: ambos necesitan estos elementos.
 (() => {
     const cabecera = document.querySelector("header[data-raiz]");

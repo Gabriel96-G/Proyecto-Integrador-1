@@ -22,7 +22,7 @@
         evento.preventDefault();
         if (boton.disabled) return;
         aviso.hidden = true;
-        if (!formulario.reportValidity()) return;
+        if (!formulario.checkValidity()) return;
         if (!login && (cambio || restableciendo) && campo('nuevaContrasena').value !== campo('confirmarContrasena').value) {
             mostrar('Las contraseñas no coinciden.'); campo('confirmarContrasena').focus(); return;
         }
@@ -65,6 +65,8 @@
             mostrar(error instanceof TypeError ? 'No se pudo conectar con la API. Inténtelo de nuevo.' : error.message);
         } finally { boton.disabled = false; formulario.removeAttribute('aria-busy'); }
     });
+    // El evento invalid se convierte en una alerta roja desde la cabecera compartida.
+    formulario.noValidate = true;
     const reenviar = document.getElementById('reenviar-codigo');
     reenviar?.addEventListener('click', async () => {
         reenviar.disabled = true;

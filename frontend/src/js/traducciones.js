@@ -2,6 +2,14 @@ window.SGC = window.SGC || {};
 
 // Orden de los textos: [español, inglés].
 SGC.Traducciones = {
+    validacionCampoVacio: ["Complete el campo {campo}.", "Complete the {campo} field."],
+    validacionCodigoRecuperacion: ["Ingrese un código de recuperación de seis dígitos.", "Enter a six-digit recovery code."],
+    validacionLongitudMinima: ["El campo {campo} debe tener al menos {minimo} caracteres.", "The {campo} field must contain at least {minimo} characters."],
+    validacionLongitudMaxima: ["El campo {campo} admite hasta {maximo} caracteres.", "The {campo} field allows up to {maximo} characters."],
+    validacionValorMinimo: ["El campo {campo} debe ser mayor o igual que {minimo}.", "The {campo} field must be greater than or equal to {minimo}."],
+    validacionValorMaximo: ["El campo {campo} debe ser menor o igual que {maximo}.", "The {campo} field must be less than or equal to {maximo}."],
+    validacionValorIncorrecto: ["Revise el valor del campo {campo}.", "Check the value of the {campo} field."],
+    recuperacionCodigoTerminal: ["Si el correo está registrado y activo, el código estará disponible en la terminal del servidor.", "If the email is registered and active, the code will be available in the server terminal."],
     importarCatalogosTitulo: ["Importar catálogos | SGC", "Import catalogs | SGC"],
     importarCatalogos: ["Importar catálogos", "Import catalogs"],
     importarDesdeArchivo: ["Importar desde archivo", "Import from file"],
