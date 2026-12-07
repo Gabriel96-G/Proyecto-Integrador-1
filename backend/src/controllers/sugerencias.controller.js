@@ -4,7 +4,14 @@ const { esEditorCursos } = require('../data/cursos-acceso');
 const contextosCurso = {
     'la descripción corta de un curso': 250,
     'la metadescripción de un curso': 155,
-    'la descripción larga de un curso': 2000
+    'la descripción larga de un curso': 2000,
+    'la competencia de un curso': 2000,
+    'las capacidades específicas de un curso': 2000,
+    'los requisitos indispensables de un curso': 2000,
+    'los requisitos deseables de un curso': 2000,
+    'el perfil de ingreso de un curso': 2000,
+    'el perfil de salida de un curso': 2000,
+    'la metadata descriptiva de un curso': 2000
 };
 const contextosCatalogo = [
     'la descripción de un estado del curso',
