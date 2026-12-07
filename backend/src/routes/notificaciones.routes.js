@@ -48,7 +48,7 @@ router.get('/', async (req, res) => {
         ] } },
         { $sort: { leida: 1, creado: -1, _id: -1 } },
         { $limit: 50 },
-        { $project: { destinatarioId: 0, historialId: 0, curso: 0 } }
+        { $project: { destinatarioId: 0, historialId: 0, curso: 0, correo: 0 } }
     ]).toArray();
     res.json(avisos);
 });

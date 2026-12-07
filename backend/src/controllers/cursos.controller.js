@@ -3,6 +3,7 @@ const { obtenerDb } = require('../db');
 const { alcanceCursos, escuelasDelDirector, esEditorCursos, esRevisorCursos } = require('../data/cursos-acceso');
 const { filtrosCursos } = require('../data/cursos-filtros');
 const { ErrorCurso, guardarCurso, aprobarCurso } = require('../data/cursos-escritura');
+const { programarCorreos } = require('../services/correos-notificaciones');
 
 async function listar(req, res) {
     const db = await obtenerDb();
@@ -138,8 +139,10 @@ async function aprobar(req, res) {
 
 async function responderEscritura(res, estado, escribir) {
     try {
-        const curso = await escribir(await obtenerDb());
+        const db = await obtenerDb();
+        const curso = await escribir(db);
         res.status(estado).json(curso);
+        programarCorreos(db);
     } catch (error) {
         if (!(error instanceof ErrorCurso)) throw error;
         res.status(error.status).json({ mensaje: error.message, campo: error.campo, errores: error.errores });

@@ -61,6 +61,7 @@ if (err.type === 'entity.parse.failed') {
 res.status(estado).json({ mensaje });
 });
 if (require.main === module) {
+  require('./services/correos-notificaciones').iniciarCorreos(require('./db').obtenerDb);
   const puerto = Number(process.env.PORT || 4000);
   app.listen(puerto, '127.0.0.1', () => console.log('SGCS API: http://127.0.0.1:' + puerto + '/api'));
 }

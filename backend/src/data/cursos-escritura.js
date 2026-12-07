@@ -214,6 +214,13 @@ async function registrarTransicion(db, anterior, curso, usuario, transicion, ses
             evento,
             mensaje,
             leida: false,
+            correo: {
+                estado: 'pendiente',
+                intentos: 0,
+                proximoIntento: curso.actualizado,
+                codigoCurso: curso.codigo,
+                nombreCurso: curso.nombre
+            },
             creado: curso.actualizado,
             actualizado: curso.actualizado
         })), { session });
