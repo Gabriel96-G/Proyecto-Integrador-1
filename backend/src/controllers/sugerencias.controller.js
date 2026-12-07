@@ -17,7 +17,8 @@ const contextosCatalogo = [
     'la descripción de un estado del curso',
     'la descripción de un nivel de complejidad',
     'la descripción de un área S.E.F.I.A.',
-    'la descripción de una temática'
+    'la descripción de una temática',
+    'la descripción de una metodología de aprendizaje'
 ];
 
 async function sugerir(req, res) {
