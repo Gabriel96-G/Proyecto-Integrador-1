@@ -49,6 +49,7 @@ app.get('/api/notificaciones', exigirUsuario, async (req, res) => {
 app.use('/api/metodologias', require('./routes/metodologias.routes'));
 app.use('/api/casas-certificadoras', require('./routes/casas-certificadoras.routes'));
 app.use('/api/auth', require('./routes/contrasenas.routes'));
+app.use('/api/importaciones', require('./routes/importaciones.routes'));
 app.use('/api', require('./routes/administracion.routes').router);
 app.use(express.static(require('node:path').resolve(__dirname, '../../frontend/src')));
 app.use((req, res) => res.status(404).json({ mensaje: 'La ruta no existe.' }));
@@ -62,6 +63,8 @@ app.use((err, req, res, next) => {
   let mensaje = 'No se pudo procesar la petición.';
 if (err.type === 'entity.parse.failed') {
   mensaje = 'JSON no válido.';
+} else if (err.type === 'entity.too.large') {
+  mensaje = 'El archivo supera el tamaño permitido.';
 } else if (estado >= 400 && estado < 500 && !err.type) {
   mensaje = err.message;
 }
