@@ -6,14 +6,25 @@
     const catalogo = document.getElementById('catalogo');
     const archivo = document.getElementById('archivo');
     const resultado = document.getElementById('resultado-importacion');
-    const enlaces = { 'areas-sefia': 'areas-sefia-listado.html', tematicas: 'tematicas-listado.html',
-        'casas-certificadoras': 'casas-certificadoras-listado.html' };
+    const automatico = { encabezados: 'nombre,descripcion',
+        ayuda: 'Encabezados: nombre,descripcion. El nombre es obligatorio y la descripción opcional. El código se asigna al guardar.' };
+    const numerico = { encabezados: 'codigo,nombre,descripcion',
+        ayuda: 'Encabezados: codigo,nombre,descripcion. Todos son obligatorios; el código debe ser numérico.' };
+    const configuraciones = {
+        'areas-sefia': automatico,
+        tematicas: automatico,
+        'casas-certificadoras': { encabezados: 'codigo,nombre',
+            ayuda: 'Encabezados: codigo,nombre. Ambos son obligatorios; el código debe ser numérico.' },
+        'estados-curso': { encabezados: 'codigo,nombre,descripcion',
+            ayuda: 'Encabezados: codigo,nombre,descripcion. Todos son obligatorios; el código admite letras, números y guiones.' },
+        'niveles-complejidad': numerico,
+        metodologias: numerico
+    };
+    const enlaces = Object.fromEntries(Object.keys(configuraciones).map(clave => [clave, clave + '-listado.html']));
     const elegido = new URLSearchParams(location.search).get('catalogo');
     if (Object.hasOwn(enlaces, elegido)) catalogo.value = elegido;
     function actualizarAyuda() {
-        SGC.Idioma.texto(document.getElementById('columnas-ayuda'), catalogo.value === 'casas-certificadoras'
-            ? 'Encabezados: codigo,nombre. Ambos son obligatorios; el código debe ser numérico.'
-            : 'Encabezados: nombre,descripcion. El nombre es obligatorio y la descripción opcional. El código se asigna al guardar.');
+        SGC.Idioma.texto(document.getElementById('columnas-ayuda'), configuraciones[catalogo.value].ayuda);
     }
     catalogo.addEventListener('change', () => {
         actualizarAyuda();
@@ -22,7 +33,7 @@
         document.getElementById('aviso').hidden = true;
     });
     document.getElementById('descargar-plantilla').addEventListener('click', () => {
-        const encabezados = catalogo.value === 'casas-certificadoras' ? 'codigo,nombre' : 'nombre,descripcion';
+        const encabezados = configuraciones[catalogo.value].encabezados;
         const url = URL.createObjectURL(new Blob(['\uFEFF' + encabezados + '\r\n'], { type: 'text/csv;charset=utf-8' }));
         const enlace = document.createElement('a');
         enlace.href = url; enlace.download = 'plantilla-' + catalogo.value + '.csv';

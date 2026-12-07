@@ -74,6 +74,17 @@ GET y POST: /api/usuarios, /api/carreras, /api/areas-sefia y /api/tematicas. PAT
 
 Las pantallas se abren desde http://127.0.0.1:4000/pages/login.html para compartir la cookie del servidor. Una cuenta de base de datos de Atlas no es una cuenta de usuario de la aplicación.
 
+## Importación masiva de catálogos (HU-53)
+
+Con una sesión de Administración, abra el catálogo y seleccione **Importar desde archivo**. Descargue su plantilla CSV o prepare un XLSX con una sola hoja de datos. Los encabezados son:
+
+- **Áreas SEFIA y Temáticas:** `nombre,descripcion` (descripción opcional; código automático).
+- **Casas certificadoras:** `codigo,nombre` (código numérico).
+- **Estados del curso:** `codigo,nombre,descripcion` (código con letras, números y guiones).
+- **Niveles de complejidad y Metodologías de aprendizaje:** `codigo,nombre,descripcion` (código numérico).
+
+Los registros válidos se guardan en MongoDB Atlas y las filas rechazadas se informan al finalizar. Se aceptan hasta 500 filas de datos y 2 MB, CSV en UTF-8 con coma o punto y coma, o XLSX sin fórmulas. No se importan escuelas, carreras, usuarios ni cursos desde este módulo.
+
 ## Cambio y recuperación de contraseña
 
 **Con sesión abierta:** en **Inicio → Cambiar contraseña**, ingrese la clave actual y la nueva dos veces. La nueva debe tener de 8 a 15 caracteres, con mayúscula, minúscula y número, sin espacios. El cambio se guarda en MongoDB; su sesión actual sigue abierta y las anteriores dejan de ser válidas.

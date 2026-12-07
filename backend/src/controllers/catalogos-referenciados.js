@@ -69,22 +69,23 @@ function crearControladorCatalogo({
         res.json(presentar(registro));
     }
 
-    async function guardar(req, res) {
-        const id = req.params.id;
+    // Reutilizar la misma validación para formularios e importaciones.
+    async function guardarRegistro(entrada, id, db) {
+        const responder = (status, body) => ({ status, body });
         if (id && !ObjectId.isValid(id)) {
-            return res.status(400).json({ mensaje: idInvalido });
+            return responder(400, { mensaje: idInvalido });
         }
         const campos = {};
         for (const [campo, mensaje] of Object.entries(errores)) {
-            const valor = req.body?.[campo];
+            const valor = entrada?.[campo];
             const texto = typeof valor === 'string' ? valor.trim() : '';
             if (!texto || (campo === 'codigo' && !codigoValido(texto))) {
-                return res.status(400).json({ mensaje, campo });
+                return responder(400, { mensaje, campo });
             }
             campos[campo] = texto;
         }
 
-        const db = await obtenerDb();
+        db ??= await obtenerDb();
         const coleccion = db.collection(nombreColeccion);
         await asegurarIndicesCatalogo(coleccion);
         const datos = {
@@ -93,8 +94,8 @@ function crearControladorCatalogo({
             nombreNormalizado: normalizarNombre(campos.nombre),
             actualizado: new Date()
         };
-        if (completarDatos) Object.assign(datos, await completarDatos(db, req.body, campos));
-        const duplicado = campo => res.status(409).json({
+        if (completarDatos) Object.assign(datos, await completarDatos(db, entrada, campos));
+        const duplicado = campo => responder(409, {
             campo,
             mensaje: 'Ya existe ' + articulo + ' ' + recurso + ' con este ' + (campo === 'codigo' ? 'código.' : 'nombre.')
         });
@@ -114,18 +115,23 @@ function crearControladorCatalogo({
         try {
             if (!id) {
                 const { insertedId } = await coleccion.insertOne({ ...datos, creado: datos.actualizado });
-                return res.status(201).json(presentar({ ...datos, _id: insertedId }));
+                return responder(201, presentar({ ...datos, _id: insertedId }));
             }
             const registro = await coleccion.findOneAndUpdate({ _id: new ObjectId(id) }, { $set: datos }, {
                 returnDocument: 'after',
                 projection: camposPublicos
             });
-            if (!registro) return res.status(404).json({ mensaje: inexistente });
-            res.json(presentar(registro));
+            if (!registro) return responder(404, { mensaje: inexistente });
+            return responder(200, presentar(registro));
         } catch (error) {
             if (error.code !== 11000) throw error;
             return duplicado(error.keyPattern?.codigoNormalizado ? 'codigo' : 'nombre');
         }
+    }
+
+    async function guardar(req, res) {
+        const resultado = await guardarRegistro(req.body, req.params.id);
+        return res.status(resultado.status).json(resultado.body);
     }
 
     async function eliminar(req, res) {
@@ -161,7 +167,7 @@ function crearControladorCatalogo({
         }
     }
 
-    return { listar, consultar, guardar, eliminar };
+    return { listar, consultar, guardar, guardarRegistro, eliminar };
 }
 
 module.exports = { asegurarIndicesCatalogo, crearControladorCatalogo };

@@ -7,7 +7,17 @@ const { administrador, error, normalizar } = require('../seguridad-cuentas');
 const { validar, indices, siguienteCodigo } = require('./administracion.routes');
 const { asegurarIndicesCatalogo } = require('../controllers/catalogos-referenciados');
 const router = Router();
-const catalogos = { 'areas-sefia': 'areasSEFIA', tematicas: 'tematicas', 'casas-certificadoras': 'casasCertificadoras' };
+const catalogos = {
+    'areas-sefia': { coleccion: 'areasSEFIA', columnas: ['nombre', 'descripcion'], obligatorias: ['nombre'] },
+    tematicas: { coleccion: 'tematicas', columnas: ['nombre', 'descripcion'], obligatorias: ['nombre'] },
+    'casas-certificadoras': { coleccion: 'casasCertificadoras', columnas: ['codigo', 'nombre'], obligatorias: ['codigo', 'nombre'] },
+    'estados-curso': { columnas: ['codigo', 'nombre', 'descripcion'], obligatorias: ['codigo', 'nombre', 'descripcion'],
+        controlador: require('../controllers/estados-curso.controller') },
+    'niveles-complejidad': { columnas: ['codigo', 'nombre', 'descripcion'], obligatorias: ['codigo', 'nombre', 'descripcion'],
+        controlador: require('../controllers/niveles-complejidad.controller') },
+    metodologias: { columnas: ['codigo', 'nombre', 'descripcion'], obligatorias: ['codigo', 'nombre', 'descripcion'],
+        controlador: require('../controllers/metodologias.controller') }
+};
 const maximoFilas = 500;
 
 async function leerArchivo(contenido, nombre) {
@@ -73,13 +83,13 @@ async function guardarCasa(db, entrada) {
 
 router.post('/:catalogo', exigirUsuario, administrador, raw({ type: 'application/octet-stream', limit: '2mb' }), async (req, res) => {
     if (!Object.hasOwn(catalogos, req.params.catalogo)) throw error(404, 'Seleccione un catálogo disponible.');
-    const coleccion = catalogos[req.params.catalogo];
+    const esquema = catalogos[req.params.catalogo];
+    const coleccion = esquema.coleccion;
     const filas = await leerArchivo(req.body, String(req.query.archivo || ''));
     const casas = coleccion === 'casasCertificadoras';
-    const permitidas = casas ? ['codigo', 'nombre'] : ['nombre', 'descripcion'];
     const columnas = filas[0].valores.map(c => normalizar(c));
-    if (columnas.some(c => !permitidas.includes(c)) || new Set(columnas).size !== columnas.length ||
-        !columnas.includes('nombre') || (casas && !columnas.includes('codigo'))) {
+    if (columnas.some(c => !esquema.columnas.includes(c)) || new Set(columnas).size !== columnas.length ||
+        esquema.obligatorias.some(c => !columnas.includes(c))) {
         throw error(400, 'Los encabezados no corresponden al catálogo seleccionado. Revise la plantilla.');
     }
     const db = await obtenerDb();
@@ -90,7 +100,13 @@ router.post('/:catalogo', exigirUsuario, administrador, raw({ type: 'application
         try {
             if (fila.length !== columnas.length || fila.some(c => c === null)) throw error(400, 'La fila contiene columnas inválidas o fórmulas.');
             const entrada = Object.fromEntries(columnas.map((campo, i) => [campo, fila[i]]));
-            if (casas) await guardarCasa(db, entrada);
+            if (esquema.controlador) {
+                const resultado = await esquema.controlador.guardarRegistro(entrada, undefined, db);
+                if (resultado.status >= 400) {
+                    const { mensaje, campo } = resultado.body;
+                    throw error(resultado.status, mensaje, campo ? { [campo]: mensaje } : undefined);
+                }
+            } else if (casas) await guardarCasa(db, entrada);
             else {
                 const dato = await validar(db, coleccion, entrada);
                 await indices(db, coleccion);
