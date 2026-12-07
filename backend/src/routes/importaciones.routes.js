@@ -16,9 +16,19 @@ async function leerArchivo(contenido, nombre) {
     try {
         if (/\.csv$/i.test(nombre)) {
             const texto = new TextDecoder('utf-8', { fatal: true }).decode(contenido);
-            const delimitador = texto.split(/\r?\n/, 1)[0].includes(';') ? ';' : ',';
+            const encabezado = texto.split(/\r\n|\n|\r/).find(linea => linea.trim()) || '';
+            const delimitador = encabezado.includes(';') ? ';' : ',';
+            let lineaAnterior = 0;
+            let vaciasAnteriores = 0;
             filas = parse(texto, { bom: true, delimiter: delimitador, trim: true,
-                skip_empty_lines: true, relax_column_count: true, max_record_size: 10000 });
+                skip_empty_lines: true, relax_column_count: true, max_record_size: 10000, info: true })
+                .map(({ record, info }) => {
+                    // Conservar la línea inicial, incluidas las vacías y las celdas multilínea.
+                    const numero = lineaAnterior + 1 + info.empty_lines - vaciasAnteriores;
+                    lineaAnterior = info.lines;
+                    vaciasAnteriores = info.empty_lines;
+                    return { numero, valores: record };
+                });
         } else if (/\.xlsx$/i.test(nombre)) {
             const libro = new ExcelJS.Workbook();
             await libro.xlsx.load(contenido);
@@ -28,11 +38,12 @@ async function leerArchivo(contenido, nombre) {
             if (hoja.rowCount > maximoFilas + 1 || hoja.columnCount > 3) throw error(400, 'El archivo excede las filas o columnas permitidas.');
             filas = Array.from({ length: hoja.rowCount }, (_, i) => {
                 const fila = hoja.getRow(i + 1);
-                return Array.from({ length: hoja.columnCount }, (_, j) => {
+                const valores = Array.from({ length: hoja.columnCount }, (_, j) => {
                     const valor = fila.getCell(j + 1).value;
                     // Las fórmulas y otros objetos no se interpretan como datos del catálogo.
                     return valor == null ? '' : typeof valor === 'string' || typeof valor === 'number' ? String(valor).trim() : null;
                 });
+                return { numero: i + 1, valores };
             });
         } else throw error(400, 'Seleccione un archivo CSV o XLSX con datos.');
     } catch (e) {
@@ -66,7 +77,7 @@ router.post('/:catalogo', exigirUsuario, administrador, raw({ type: 'application
     const filas = await leerArchivo(req.body, String(req.query.archivo || ''));
     const casas = coleccion === 'casasCertificadoras';
     const permitidas = casas ? ['codigo', 'nombre'] : ['nombre', 'descripcion'];
-    const columnas = filas[0].map(c => normalizar(c));
+    const columnas = filas[0].valores.map(c => normalizar(c));
     if (columnas.some(c => !permitidas.includes(c)) || new Set(columnas).size !== columnas.length ||
         !columnas.includes('nombre') || (casas && !columnas.includes('codigo'))) {
         throw error(400, 'Los encabezados no corresponden al catálogo seleccionado. Revise la plantilla.');
@@ -74,7 +85,7 @@ router.post('/:catalogo', exigirUsuario, administrador, raw({ type: 'application
     const db = await obtenerDb();
     const rechazados = [];
     let insertados = 0;
-    for (const [indice, fila] of filas.slice(1).entries()) {
+    for (const { numero, valores: fila } of filas.slice(1)) {
         if (fila.every(c => c === '')) continue;
         try {
             if (fila.length !== columnas.length || fila.some(c => c === null)) throw error(400, 'La fila contiene columnas inválidas o fórmulas.');
@@ -91,7 +102,7 @@ router.post('/:catalogo', exigirUsuario, administrador, raw({ type: 'application
             insertados++;
         } catch (e) {
             if (!e.status && e.code !== 11000) throw e;
-            rechazados.push({ fila: indice + 2, mensaje: e.code === 11000 ? 'Este valor ya está registrado.' : e.message, campos: e.campos });
+            rechazados.push({ fila: numero, mensaje: e.code === 11000 ? 'Este valor ya está registrado.' : e.message, campos: e.campos });
         }
     }
     res.json({ insertados, rechazados });
